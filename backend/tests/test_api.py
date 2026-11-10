@@ -15,7 +15,7 @@ def test_demo_reconcile_returns_findings_with_evidence():
     response = client.post("/api/demo/reconcile")
     assert response.status_code == 200
     body = response.json()
-    assert body["summary"]["record_counts"]["invoices"] == 60
+    assert body["summary"]["record_counts"]["invoices"] == 120
     assert body["import_issues"] == []
     assert len(body["findings"]) == body["summary"]["findings"] > 0
     assert all(finding["evidence"] for finding in body["findings"])

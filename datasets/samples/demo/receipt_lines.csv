@@ -1,166 +1,272 @@
 receipt_id,po_line_no,sku,description,quantity_received
-GR-000001,1,KBD-WL-LG,Logitech Wireless Keyboard,21
-GR-000001,2,CLN-MP-5L,Multi Purpose Cleaner 5L,23
-GR-000001,3,MSE-WL-LG,Logitech Wireless Mouse,38
-GR-000001,4,NTB-A5-10,A5 Notebooks 10 Pack,5
-GR-000002,1,LAP-14-LN,Lenovo 14in Laptop,3
-GR-000002,2,BAT-AA-24,AA Batteries 24 Pack,24
-GR-000002,3,WBC-1080,1080p Webcam,9
-GR-000002,4,SRV-RK-42,42U Server Rack,11
-GR-000003,1,WBC-1080,1080p Webcam,28
-GR-000003,2,LBL-TH-4X6,Thermal Labels 4x6 Roll,18
-GR-000003,3,USB-HUB-7P,USB Hub 7 Port,23
-GR-000003,4,SRV-RK-42,42U Server Rack,25
-GR-000004,1,PRJ-4K-EP,Epson 4K Projector,10
-GR-000004,2,BOX-CRD-M,Cardboard Box Medium 25 Pack,24
-GR-000004,3,CHR-ERG-01,Ergonomic Office Chair,21
-GR-000004,4,USB-HUB-7P,USB Hub 7 Port,33
-GR-000005,1,WBC-1080,1080p Webcam,13
-GR-000005,2,PPR-A4-500,A4 Copy Paper 500 Sheets,14
-GR-000005,3,SWT-24P-GB,24 Port Gigabit Switch,8
-GR-000005,4,GLV-NIT-L,Nitrile Gloves Large Box,4
-GR-000006,1,UPS-1500,UPS Battery Backup 1500VA,4
-GR-000007,1,UPS-1500,UPS Battery Backup 1500VA,22
-GR-000008,1,SWT-24P-GB,24 Port Gigabit Switch,22
-GR-000008,2,LAP-14-LN,Lenovo 14in Laptop,31
-GR-000008,3,MSE-WL-LG,Logitech Wireless Mouse,11
-GR-000008,4,TNR-HP-26A,HP 26A Toner Cartridge Black,14
-GR-000009,1,BAT-AA-24,AA Batteries 24 Pack,34
-GR-000010,1,TAPE-PK-48,Packing Tape 48mm 6 Pack,13
-GR-000010,2,WBD-180,Whiteboard 180x120cm,26
-GR-000011,1,SWT-24P-GB,24 Port Gigabit Switch,23
-GR-000011,2,USB-HUB-7P,USB Hub 7 Port,23
-GR-000011,3,DSK-STD-16,Standing Desk 160cm,24
-GR-000012,1,WBD-180,Whiteboard 180x120cm,8
-GR-000012,2,GLV-NIT-L,Nitrile Gloves Large Box,13
-GR-000012,3,MSE-WL-LG,Logitech Wireless Mouse,12
-GR-000013,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,9
-GR-000014,1,TNR-HP-26A,HP 26A Toner Cartridge Black,7
-GR-000014,2,LBL-TH-4X6,Thermal Labels 4x6 Roll,9
-GR-000014,3,MON-24-DL,Dell 24in Monitor,13
-GR-000015,1,USB-HUB-7P,USB Hub 7 Port,4
-GR-000015,2,LBL-TH-4X6,Thermal Labels 4x6 Roll,23
-GR-000015,3,SSD-1TB-SM,Samsung 1TB SSD,38
-GR-000016,1,NTB-A5-10,A5 Notebooks 10 Pack,1
-GR-000016,2,CHR-ERG-01,Ergonomic Office Chair,8
-GR-000016,3,TAPE-PK-48,Packing Tape 48mm 6 Pack,4
-GR-000016,4,MON-24-DL,Dell 24in Monitor,9
-GR-000017,1,NTB-A5-10,A5 Notebooks 10 Pack,10
-GR-000017,2,CHR-ERG-01,Ergonomic Office Chair,24
-GR-000017,3,TAPE-PK-48,Packing Tape 48mm 6 Pack,5
-GR-000017,4,MON-24-DL,Dell 24in Monitor,13
-GR-000018,1,LBL-TH-4X6,Thermal Labels 4x6 Roll,29
-GR-000018,2,MON-24-DL,Dell 24in Monitor,33
-GR-000018,3,NTB-A5-10,A5 Notebooks 10 Pack,13
-GR-000018,4,SRV-RK-42,42U Server Rack,29
-GR-000019,1,PRJ-4K-EP,Epson 4K Projector,8
-GR-000019,2,RTR-WF6-01,WiFi 6 Router,21
-GR-000020,1,USB-HUB-7P,USB Hub 7 Port,30
-GR-000020,2,SRV-RK-42,42U Server Rack,7
-GR-000021,1,PRN-LJ-M4,LaserJet Printer M404,21
-GR-000021,2,WBC-1080,1080p Webcam,24
-GR-000021,3,DOC-USBC-01,USB-C Docking Station,36
-GR-000021,4,SSD-1TB-SM,Samsung 1TB SSD,2
-GR-000022,1,SRV-RK-42,42U Server Rack,18
-GR-000022,2,PPR-A4-500,A4 Copy Paper 500 Sheets,12
+GR-000001,1,CBL-HDMI-2M,HDMI Cable 2m,15
+GR-000001,2,TNR-HP-26A,HP 26A Toner Cartridge Black,38
+GR-000001,3,MSE-WL-LG,Logitech Wireless Mouse,19
+GR-000001,4,CHR-ERG-01,Ergonomic Office Chair,27
+GR-000002,1,SRV-RK-42,42U Server Rack,26
+GR-000002,2,UPS-1500,UPS Battery Backup 1500VA,26
+GR-000002,3,NTB-A5-10,A5 Notebooks 10 Pack,26
+GR-000002,4,CLN-MP-5L,Multi Purpose Cleaner 5L,5
+GR-000003,1,TAPE-PK-48,Packing Tape 48mm 6 Pack,40
+GR-000003,2,MON-24-DL,Dell 24in Monitor,17
+GR-000003,3,MSE-WL-LG,Logitech Wireless Mouse,39
+GR-000004,1,LAP-14-LN,Lenovo 14in Laptop,17
+GR-000004,2,MSE-WL-LG,Logitech Wireless Mouse,11
+GR-000004,3,TNR-HP-26A,HP 26A Toner Cartridge Black,14
+GR-000004,4,PPR-A4-500,A4 Copy Paper 500 Sheets,34
+GR-000005,1,PRN-LJ-M4,LaserJet Printer M404,15
+GR-000005,2,HDS-NC-JB,Jabra Noise Cancelling Headset,33
+GR-000005,3,LCK-CBL-01,Laptop Cable Lock,15
+GR-000006,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,2
+GR-000007,1,CBL-HDMI-2M,HDMI Cable 2m,31
+GR-000008,1,LCK-CBL-01,Laptop Cable Lock,13
+GR-000009,1,TNR-HP-26A,HP 26A Toner Cartridge Black,30
+GR-000009,2,MON-24-DL,Dell 24in Monitor,10
+GR-000010,1,UPS-1500,UPS Battery Backup 1500VA,18
+GR-000010,2,DSK-STD-16,Standing Desk 160cm,10
+GR-000010,3,PRJ-4K-EP,Epson 4K Projector,34
+GR-000010,4,MON-24-DL,Dell 24in Monitor,9
+GR-000011,1,UPS-1500,UPS Battery Backup 1500VA,2
+GR-000011,2,DSK-STD-16,Standing Desk 160cm,29
+GR-000011,3,PRJ-4K-EP,Epson 4K Projector,2
+GR-000011,4,MON-24-DL,Dell 24in Monitor,1
+GR-000012,1,TNR-HP-26A,HP 26A Toner Cartridge Black,8
+GR-000012,2,SWT-24P-GB,24 Port Gigabit Switch,21
+GR-000013,1,USB-HUB-7P,USB Hub 7 Port,33
+GR-000013,2,KBD-WL-LG,Logitech Wireless Keyboard,2
+GR-000014,1,BAT-AA-24,AA Batteries 24 Pack,17
+GR-000014,2,PRN-LJ-M4,LaserJet Printer M404,13
+GR-000015,1,MSE-WL-LG,Logitech Wireless Mouse,11
+GR-000015,2,DSK-STD-16,Standing Desk 160cm,22
+GR-000015,3,CLN-MP-5L,Multi Purpose Cleaner 5L,10
+GR-000015,4,LAP-14-LN,Lenovo 14in Laptop,16
+GR-000016,1,SSD-1TB-SM,Samsung 1TB SSD,24
+GR-000016,2,DSK-STD-16,Standing Desk 160cm,36
+GR-000016,3,HDS-NC-JB,Jabra Noise Cancelling Headset,2
+GR-000017,1,MSE-WL-LG,Logitech Wireless Mouse,3
+GR-000018,1,MSE-WL-LG,Logitech Wireless Mouse,12
+GR-000018,2,USB-HUB-7P,USB Hub 7 Port,5
+GR-000018,3,KBD-WL-LG,Logitech Wireless Keyboard,2
+GR-000019,1,LBL-TH-4X6,Thermal Labels 4x6 Roll,40
+GR-000019,2,SSD-1TB-SM,Samsung 1TB SSD,34
+GR-000019,3,LCK-CBL-01,Laptop Cable Lock,8
+GR-000020,1,RTR-WF6-01,WiFi 6 Router,15
+GR-000020,2,PRN-LJ-M4,LaserJet Printer M404,4
+GR-000020,3,CLN-MP-5L,Multi Purpose Cleaner 5L,2
+GR-000021,1,RTR-WF6-01,WiFi 6 Router,9
+GR-000021,2,PRN-LJ-M4,LaserJet Printer M404,14
+GR-000021,3,CLN-MP-5L,Multi Purpose Cleaner 5L,1
+GR-000022,1,BAT-AA-24,AA Batteries 24 Pack,9
+GR-000022,2,DSK-STD-16,Standing Desk 160cm,23
+GR-000022,3,CBL-HDMI-2M,HDMI Cable 2m,9
 GR-000023,1,BAT-AA-24,AA Batteries 24 Pack,12
-GR-000023,2,DOC-USBC-01,USB-C Docking Station,5
-GR-000023,3,MSE-WL-LG,Logitech Wireless Mouse,2
-GR-000023,4,USB-HUB-7P,USB Hub 7 Port,17
-GR-000024,1,LBL-TH-4X6,Thermal Labels 4x6 Roll,40
-GR-000024,2,SSD-1TB-SM,Samsung 1TB SSD,34
-GR-000024,3,LCK-CBL-01,Laptop Cable Lock,8
-GR-000025,1,RTR-WF6-01,WiFi 6 Router,23
-GR-000025,2,PRN-LJ-M4,LaserJet Printer M404,17
-GR-000025,3,CLN-MP-5L,Multi Purpose Cleaner 5L,2
-GR-000026,1,LCK-CBL-01,Laptop Cable Lock,28
-GR-000026,2,RTR-WF6-01,WiFi 6 Router,35
-GR-000028,1,UPS-1500,UPS Battery Backup 1500VA,19
-GR-000028,2,PRN-LJ-M4,LaserJet Printer M404,12
-GR-000028,3,CLN-MP-5L,Multi Purpose Cleaner 5L,29
-GR-000028,4,LAP-14-LN,Lenovo 14in Laptop,24
-GR-000029,1,USB-HUB-7P,USB Hub 7 Port,1
-GR-000029,2,PRN-LJ-M4,LaserJet Printer M404,6
-GR-000029,3,GLV-NIT-L,Nitrile Gloves Large Box,38
-GR-000029,4,DSK-STD-16,Standing Desk 160cm,2
-GR-000030,1,TNR-HP-26A,HP 26A Toner Cartridge Black,3
-GR-000030,2,LAP-14-LN,Lenovo 14in Laptop,33
-GR-000030,3,PEN-BP-50,Ballpoint Pens Blue 50 Pack,33
-GR-000030,4,TAPE-PK-48,Packing Tape 48mm 6 Pack,34
-GR-000031,1,KBD-WL-LG,Logitech Wireless Keyboard,24
-GR-000032,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,35
-GR-000033,1,CBL-HDMI-2M,HDMI Cable 2m,30
-GR-000033,2,PEN-BP-50,Ballpoint Pens Blue 50 Pack,25
-GR-000033,3,NTB-A5-10,A5 Notebooks 10 Pack,19
-GR-000034,1,USB-HUB-7P,USB Hub 7 Port,40
-GR-000034,2,GLV-NIT-L,Nitrile Gloves Large Box,1
-GR-000034,3,PEN-BP-50,Ballpoint Pens Blue 50 Pack,32
-GR-000035,1,RTR-WF6-01,WiFi 6 Router,20
-GR-000035,2,NTB-A5-10,A5 Notebooks 10 Pack,31
-GR-000035,3,PPR-A4-500,A4 Copy Paper 500 Sheets,30
-GR-000035,4,SRV-RK-42,42U Server Rack,33
-GR-000036,1,RTR-WF6-01,WiFi 6 Router,20
-GR-000036,2,NTB-A5-10,A5 Notebooks 10 Pack,31
-GR-000036,3,PPR-A4-500,A4 Copy Paper 500 Sheets,30
-GR-000036,4,SRV-RK-42,42U Server Rack,33
-GR-000037,1,BAT-AA-24,AA Batteries 24 Pack,32
-GR-000039,1,WBC-1080,1080p Webcam,28
-GR-000039,2,UPS-1500,UPS Battery Backup 1500VA,4
-GR-000039,3,BOX-CRD-M,Cardboard Box Medium 25 Pack,4
-GR-000039,4,MSE-WL-LG,Logitech Wireless Mouse,19
-GR-000040,1,SRV-RK-42,42U Server Rack,36
-GR-000040,2,MON-24-DL,Dell 24in Monitor,6
-GR-000040,3,WBD-180,Whiteboard 180x120cm,27
-GR-000040,4,NTB-A5-10,A5 Notebooks 10 Pack,9
-GR-000041,1,SSD-1TB-SM,Samsung 1TB SSD,17
-GR-000041,2,DOC-USBC-01,USB-C Docking Station,16
-GR-000041,3,LAP-14-LN,Lenovo 14in Laptop,36
-GR-000041,4,USB-HUB-7P,USB Hub 7 Port,8
-GR-000042,1,LCK-CBL-01,Laptop Cable Lock,36
-GR-000042,2,DOC-USBC-01,USB-C Docking Station,6
-GR-000042,3,NTB-A5-10,A5 Notebooks 10 Pack,36
-GR-000042,4,RTR-WF6-01,WiFi 6 Router,16
-GR-000043,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,4
-GR-000043,2,PRN-LJ-M4,LaserJet Printer M404,37
-GR-000043,3,DSK-STD-16,Standing Desk 160cm,9
-GR-000043,4,WBC-1080,1080p Webcam,34
-GR-000044,1,KBD-WL-LG,Logitech Wireless Keyboard,31
-GR-000044,2,SSD-1TB-SM,Samsung 1TB SSD,32
-GR-000045,1,CBL-HDMI-2M,HDMI Cable 2m,8
-GR-000045,2,WBD-180,Whiteboard 180x120cm,31
-GR-000045,3,PPR-A4-500,A4 Copy Paper 500 Sheets,3
-GR-000045,4,TNR-HP-26A,HP 26A Toner Cartridge Black,10
-GR-000046,1,LAP-14-LN,Lenovo 14in Laptop,38
-GR-000047,1,USB-HUB-7P,USB Hub 7 Port,31
-GR-000047,2,DOC-USBC-01,USB-C Docking Station,36
-GR-000047,3,GLV-NIT-L,Nitrile Gloves Large Box,27
-GR-000047,4,PRJ-4K-EP,Epson 4K Projector,20
-GR-000048,1,CLN-MP-5L,Multi Purpose Cleaner 5L,15
-GR-000048,2,SSD-1TB-SM,Samsung 1TB SSD,22
-GR-000049,1,DSK-STD-16,Standing Desk 160cm,13
-GR-000050,1,SRV-RK-42,42U Server Rack,4
-GR-000050,2,CBL-HDMI-2M,HDMI Cable 2m,10
-GR-000051,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,22
-GR-000051,2,PPR-A4-500,A4 Copy Paper 500 Sheets,34
-GR-000051,3,MSE-WL-LG,Logitech Wireless Mouse,3
-GR-000052,1,SSD-1TB-SM,Samsung 1TB SSD,14
-GR-000052,2,SRV-RK-42,42U Server Rack,20
-GR-000052,3,PPR-A4-500,A4 Copy Paper 500 Sheets,28
-GR-000053,1,HDS-NC-JB,Jabra Noise Cancelling Headset,27
-GR-000053,2,PEN-BP-50,Ballpoint Pens Blue 50 Pack,26
-GR-000053,3,SRV-RK-42,42U Server Rack,3
-GR-000054,1,DOC-USBC-01,USB-C Docking Station,21
-GR-000054,2,TAPE-PK-48,Packing Tape 48mm 6 Pack,20
-GR-000054,3,KBD-WL-LG,Logitech Wireless Keyboard,39
-GR-000055,1,LCK-CBL-01,Laptop Cable Lock,32
-GR-000055,2,SSD-1TB-SM,Samsung 1TB SSD,20
-GR-000055,3,PRJ-4K-EP,Epson 4K Projector,10
-GR-000056,1,NTB-A5-10,A5 Notebooks 10 Pack,3
-GR-000056,2,CHR-ERG-01,Ergonomic Office Chair,35
-GR-000056,3,CBL-HDMI-2M,HDMI Cable 2m,28
-GR-000056,4,SSD-1TB-SM,Samsung 1TB SSD,5
-GR-000057,1,TNR-HP-26A,HP 26A Toner Cartridge Black,16
-GR-000057,2,SSD-1TB-SM,Samsung 1TB SSD,8
-GR-000058,1,CBL-HDMI-2M,HDMI Cable 2m,38
-GR-000058,2,TNR-HP-26A,HP 26A Toner Cartridge Black,5
-GR-000059,1,PPR-A4-500,A4 Copy Paper 500 Sheets,15
+GR-000023,2,LAP-14-LN,Lenovo 14in Laptop,29
+GR-000024,1,CHR-ERG-01,Ergonomic Office Chair,31
+GR-000024,2,MON-24-DL,Dell 24in Monitor,13
+GR-000024,3,DOC-USBC-01,USB-C Docking Station,1
+GR-000025,1,MSE-WL-LG,Logitech Wireless Mouse,10
+GR-000025,2,BOX-CRD-M,Cardboard Box Medium 25 Pack,39
+GR-000027,1,GLV-NIT-L,Nitrile Gloves Large Box,16
+GR-000028,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,16
+GR-000029,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,2
+GR-000030,1,LCK-CBL-01,Laptop Cable Lock,13
+GR-000030,2,CLN-MP-5L,Multi Purpose Cleaner 5L,10
+GR-000030,3,LAP-14-LN,Lenovo 14in Laptop,20
+GR-000030,4,NTB-A5-10,A5 Notebooks 10 Pack,9
+GR-000031,1,RTR-WF6-01,WiFi 6 Router,37
+GR-000031,2,NTB-A5-10,A5 Notebooks 10 Pack,6
+GR-000031,3,PPR-A4-500,A4 Copy Paper 500 Sheets,3
+GR-000032,1,TNR-HP-26A,HP 26A Toner Cartridge Black,17
+GR-000033,1,SWT-24P-GB,24 Port Gigabit Switch,26
+GR-000033,2,SRV-RK-42,42U Server Rack,1
+GR-000034,1,PRJ-4K-EP,Epson 4K Projector,13
+GR-000034,2,WBC-1080,1080p Webcam,19
+GR-000034,3,PPR-A4-500,A4 Copy Paper 500 Sheets,5
+GR-000035,1,KBD-WL-LG,Logitech Wireless Keyboard,19
+GR-000036,1,WBD-180,Whiteboard 180x120cm,26
+GR-000036,2,SSD-1TB-SM,Samsung 1TB SSD,36
+GR-000036,3,SRV-RK-42,42U Server Rack,6
+GR-000037,1,LCK-CBL-01,Laptop Cable Lock,7
+GR-000038,1,LCK-CBL-01,Laptop Cable Lock,3
+GR-000040,1,CBL-HDMI-2M,HDMI Cable 2m,13
+GR-000040,2,HDS-NC-JB,Jabra Noise Cancelling Headset,27
+GR-000040,3,USB-HUB-7P,USB Hub 7 Port,34
+GR-000041,1,USB-HUB-7P,USB Hub 7 Port,25
+GR-000042,1,SSD-1TB-SM,Samsung 1TB SSD,31
+GR-000043,1,CBL-HDMI-2M,HDMI Cable 2m,34
+GR-000044,1,PRN-LJ-M4,LaserJet Printer M404,8
+GR-000044,2,GLV-NIT-L,Nitrile Gloves Large Box,20
+GR-000044,3,SSD-1TB-SM,Samsung 1TB SSD,38
+GR-000045,1,GLV-NIT-L,Nitrile Gloves Large Box,34
+GR-000045,2,PRJ-4K-EP,Epson 4K Projector,16
+GR-000045,3,SRV-RK-42,42U Server Rack,27
+GR-000046,1,CBL-HDMI-2M,HDMI Cable 2m,15
+GR-000046,2,CLN-MP-5L,Multi Purpose Cleaner 5L,22
+GR-000046,3,SSD-1TB-SM,Samsung 1TB SSD,24
+GR-000047,1,CBL-HDMI-2M,HDMI Cable 2m,19
+GR-000047,2,RTR-WF6-01,WiFi 6 Router,40
+GR-000048,1,MON-24-DL,Dell 24in Monitor,4
+GR-000048,2,TAPE-PK-48,Packing Tape 48mm 6 Pack,12
+GR-000049,1,CLN-MP-5L,Multi Purpose Cleaner 5L,22
+GR-000049,2,PEN-BP-50,Ballpoint Pens Blue 50 Pack,7
+GR-000049,3,WBC-1080,1080p Webcam,18
+GR-000050,1,PRJ-4K-EP,Epson 4K Projector,31
+GR-000050,2,WBD-180,Whiteboard 180x120cm,35
+GR-000050,3,SSD-1TB-SM,Samsung 1TB SSD,13
+GR-000051,1,KBD-WL-LG,Logitech Wireless Keyboard,17
+GR-000051,2,RTR-WF6-01,WiFi 6 Router,5
+GR-000051,3,MSE-WL-LG,Logitech Wireless Mouse,22
+GR-000051,4,WBD-180,Whiteboard 180x120cm,22
+GR-000052,1,PPR-A4-500,A4 Copy Paper 500 Sheets,30
+GR-000052,2,SWT-24P-GB,24 Port Gigabit Switch,25
+GR-000053,1,NTB-A5-10,A5 Notebooks 10 Pack,6
+GR-000053,2,CBL-HDMI-2M,HDMI Cable 2m,30
+GR-000053,3,DOC-USBC-01,USB-C Docking Station,39
+GR-000054,1,MSE-WL-LG,Logitech Wireless Mouse,5
+GR-000055,1,NTB-A5-10,A5 Notebooks 10 Pack,6
+GR-000056,1,NTB-A5-10,A5 Notebooks 10 Pack,14
+GR-000057,1,LAP-14-LN,Lenovo 14in Laptop,13
+GR-000057,2,SRV-RK-42,42U Server Rack,26
+GR-000058,1,KBD-WL-LG,Logitech Wireless Keyboard,4
+GR-000058,2,SRV-RK-42,42U Server Rack,38
+GR-000058,3,LAP-14-LN,Lenovo 14in Laptop,5
+GR-000059,1,DSK-STD-16,Standing Desk 160cm,3
+GR-000059,2,KBD-WL-LG,Logitech Wireless Keyboard,17
+GR-000059,3,HDS-NC-JB,Jabra Noise Cancelling Headset,14
+GR-000060,1,WBD-180,Whiteboard 180x120cm,31
+GR-000061,1,SSD-1TB-SM,Samsung 1TB SSD,23
+GR-000061,2,KBD-WL-LG,Logitech Wireless Keyboard,2
+GR-000061,3,LAP-14-LN,Lenovo 14in Laptop,24
+GR-000062,1,PPR-A4-500,A4 Copy Paper 500 Sheets,24
+GR-000062,2,PRJ-4K-EP,Epson 4K Projector,11
+GR-000062,3,MSE-WL-LG,Logitech Wireless Mouse,4
+GR-000062,4,WBC-1080,1080p Webcam,26
+GR-000063,1,PPR-A4-500,A4 Copy Paper 500 Sheets,13
+GR-000064,1,SRV-RK-42,42U Server Rack,11
+GR-000065,1,WBC-1080,1080p Webcam,16
+GR-000065,2,HDS-NC-JB,Jabra Noise Cancelling Headset,13
+GR-000066,1,LAP-14-LN,Lenovo 14in Laptop,24
+GR-000066,2,BOX-CRD-M,Cardboard Box Medium 25 Pack,29
+GR-000066,3,CBL-HDMI-2M,HDMI Cable 2m,1
+GR-000066,4,SSD-1TB-SM,Samsung 1TB SSD,32
+GR-000067,1,HDS-NC-JB,Jabra Noise Cancelling Headset,29
+GR-000067,2,SSD-1TB-SM,Samsung 1TB SSD,3
+GR-000068,1,NTB-A5-10,A5 Notebooks 10 Pack,25
+GR-000069,1,SRV-RK-42,42U Server Rack,11
+GR-000069,2,SWT-24P-GB,24 Port Gigabit Switch,15
+GR-000070,1,PRN-LJ-M4,LaserJet Printer M404,18
+GR-000070,2,LCK-CBL-01,Laptop Cable Lock,15
+GR-000070,3,SWT-24P-GB,24 Port Gigabit Switch,4
+GR-000071,1,GLV-NIT-L,Nitrile Gloves Large Box,29
+GR-000072,1,USB-HUB-7P,USB Hub 7 Port,24
+GR-000072,2,WBC-1080,1080p Webcam,6
+GR-000072,3,HDS-NC-JB,Jabra Noise Cancelling Headset,12
+GR-000073,1,CBL-HDMI-2M,HDMI Cable 2m,40
+GR-000074,1,MON-24-DL,Dell 24in Monitor,20
+GR-000075,1,TAPE-PK-48,Packing Tape 48mm 6 Pack,1
+GR-000075,2,PRJ-4K-EP,Epson 4K Projector,16
+GR-000075,3,SWT-24P-GB,24 Port Gigabit Switch,29
+GR-000076,1,KBD-WL-LG,Logitech Wireless Keyboard,16
+GR-000077,1,KBD-WL-LG,Logitech Wireless Keyboard,21
+GR-000078,1,LBL-TH-4X6,Thermal Labels 4x6 Roll,12
+GR-000079,1,PRN-LJ-M4,LaserJet Printer M404,4
+GR-000079,2,LAP-14-LN,Lenovo 14in Laptop,31
+GR-000080,1,CBL-HDMI-2M,HDMI Cable 2m,3
+GR-000080,2,PPR-A4-500,A4 Copy Paper 500 Sheets,17
+GR-000081,1,CHR-ERG-01,Ergonomic Office Chair,16
+GR-000082,1,WBC-1080,1080p Webcam,36
+GR-000082,2,LCK-CBL-01,Laptop Cable Lock,31
+GR-000083,1,TNR-HP-26A,HP 26A Toner Cartridge Black,7
+GR-000083,2,KBD-WL-LG,Logitech Wireless Keyboard,11
+GR-000084,1,DSK-STD-16,Standing Desk 160cm,5
+GR-000084,2,PRJ-4K-EP,Epson 4K Projector,25
+GR-000084,3,LBL-TH-4X6,Thermal Labels 4x6 Roll,14
+GR-000085,1,DOC-USBC-01,USB-C Docking Station,17
+GR-000085,2,SSD-1TB-SM,Samsung 1TB SSD,4
+GR-000085,3,USB-HUB-7P,USB Hub 7 Port,24
+GR-000086,1,PRN-LJ-M4,LaserJet Printer M404,4
+GR-000086,2,NTB-A5-10,A5 Notebooks 10 Pack,14
+GR-000086,3,PPR-A4-500,A4 Copy Paper 500 Sheets,6
+GR-000086,4,HDS-NC-JB,Jabra Noise Cancelling Headset,19
+GR-000087,1,PRJ-4K-EP,Epson 4K Projector,11
+GR-000087,2,PRN-LJ-M4,LaserJet Printer M404,14
+GR-000087,3,USB-HUB-7P,USB Hub 7 Port,15
+GR-000088,1,HDS-NC-JB,Jabra Noise Cancelling Headset,6
+GR-000088,2,PPR-A4-500,A4 Copy Paper 500 Sheets,2
+GR-000088,3,WBC-1080,1080p Webcam,20
+GR-000089,1,LBL-TH-4X6,Thermal Labels 4x6 Roll,39
+GR-000089,2,TAPE-PK-48,Packing Tape 48mm 6 Pack,23
+GR-000090,1,RTR-WF6-01,WiFi 6 Router,38
+GR-000090,2,BAT-AA-24,AA Batteries 24 Pack,22
+GR-000091,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,23
+GR-000091,2,DOC-USBC-01,USB-C Docking Station,21
+GR-000092,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,23
+GR-000092,2,DOC-USBC-01,USB-C Docking Station,21
+GR-000093,1,RTR-WF6-01,WiFi 6 Router,28
+GR-000093,2,KBD-WL-LG,Logitech Wireless Keyboard,33
+GR-000093,3,MON-24-DL,Dell 24in Monitor,19
+GR-000093,4,WBC-1080,1080p Webcam,10
+GR-000094,1,CLN-MP-5L,Multi Purpose Cleaner 5L,30
+GR-000094,2,CHR-ERG-01,Ergonomic Office Chair,17
+GR-000095,1,SWT-24P-GB,24 Port Gigabit Switch,34
+GR-000095,2,RTR-WF6-01,WiFi 6 Router,12
+GR-000095,3,MON-24-DL,Dell 24in Monitor,21
+GR-000095,4,TAPE-PK-48,Packing Tape 48mm 6 Pack,25
+GR-000096,1,UPS-1500,UPS Battery Backup 1500VA,35
+GR-000097,1,CLN-MP-5L,Multi Purpose Cleaner 5L,8
+GR-000097,2,CHR-ERG-01,Ergonomic Office Chair,40
+GR-000098,1,BOX-CRD-M,Cardboard Box Medium 25 Pack,26
+GR-000098,2,USB-HUB-7P,USB Hub 7 Port,34
+GR-000098,3,PPR-A4-500,A4 Copy Paper 500 Sheets,26
+GR-000099,1,PRJ-4K-EP,Epson 4K Projector,27
+GR-000099,2,TNR-HP-26A,HP 26A Toner Cartridge Black,19
+GR-000100,1,CLN-MP-5L,Multi Purpose Cleaner 5L,18
+GR-000100,2,USB-HUB-7P,USB Hub 7 Port,20
+GR-000100,3,SSD-1TB-SM,Samsung 1TB SSD,32
+GR-000100,4,CHR-ERG-01,Ergonomic Office Chair,6
+GR-000101,1,WBD-180,Whiteboard 180x120cm,38
+GR-000101,2,TNR-HP-26A,HP 26A Toner Cartridge Black,1
+GR-000101,3,PRN-LJ-M4,LaserJet Printer M404,5
+GR-000102,1,WBD-180,Whiteboard 180x120cm,35
+GR-000102,2,TNR-HP-26A,HP 26A Toner Cartridge Black,39
+GR-000102,3,DSK-STD-16,Standing Desk 160cm,6
+GR-000103,1,USB-HUB-7P,USB Hub 7 Port,9
+GR-000104,1,CHR-ERG-01,Ergonomic Office Chair,11
+GR-000104,2,LBL-TH-4X6,Thermal Labels 4x6 Roll,30
+GR-000104,3,TAPE-PK-48,Packing Tape 48mm 6 Pack,32
+GR-000104,4,UPS-1500,UPS Battery Backup 1500VA,30
+GR-000105,1,CLN-MP-5L,Multi Purpose Cleaner 5L,22
+GR-000106,1,UPS-1500,UPS Battery Backup 1500VA,22
+GR-000107,1,LBL-TH-4X6,Thermal Labels 4x6 Roll,23
+GR-000107,2,KBD-WL-LG,Logitech Wireless Keyboard,26
+GR-000107,3,PRJ-4K-EP,Epson 4K Projector,18
+GR-000108,1,DOC-USBC-01,USB-C Docking Station,38
+GR-000108,2,BAT-AA-24,AA Batteries 24 Pack,6
+GR-000109,1,MON-24-DL,Dell 24in Monitor,31
+GR-000110,1,GLV-NIT-L,Nitrile Gloves Large Box,3
+GR-000110,2,NTB-A5-10,A5 Notebooks 10 Pack,7
+GR-000110,3,CHR-ERG-01,Ergonomic Office Chair,1
+GR-000110,4,PPR-A4-500,A4 Copy Paper 500 Sheets,9
+GR-000111,1,BOX-CRD-M,Cardboard Box Medium 25 Pack,27
+GR-000111,2,PRN-LJ-M4,LaserJet Printer M404,26
+GR-000111,3,KBD-WL-LG,Logitech Wireless Keyboard,1
+GR-000111,4,PRJ-4K-EP,Epson 4K Projector,39
+GR-000112,1,MON-24-DL,Dell 24in Monitor,8
+GR-000112,2,CLN-MP-5L,Multi Purpose Cleaner 5L,2
+GR-000112,3,PPR-A4-500,A4 Copy Paper 500 Sheets,37
+GR-000112,4,UPS-1500,UPS Battery Backup 1500VA,12
+GR-000113,1,RTR-WF6-01,WiFi 6 Router,4
+GR-000113,2,CLN-MP-5L,Multi Purpose Cleaner 5L,1
+GR-000113,3,LCK-CBL-01,Laptop Cable Lock,40
+GR-000113,4,SRV-RK-42,42U Server Rack,20
+GR-000114,1,PEN-BP-50,Ballpoint Pens Blue 50 Pack,7
+GR-000115,1,KBD-WL-LG,Logitech Wireless Keyboard,39
+GR-000115,2,TAPE-PK-48,Packing Tape 48mm 6 Pack,39
+GR-000115,3,GLV-NIT-L,Nitrile Gloves Large Box,1
+GR-000117,1,UPS-1500,UPS Battery Backup 1500VA,32
+GR-000117,2,WBD-180,Whiteboard 180x120cm,6
+GR-000117,3,LBL-TH-4X6,Thermal Labels 4x6 Roll,32
+GR-000118,1,BAT-AA-24,AA Batteries 24 Pack,1
+GR-000118,2,DSK-STD-16,Standing Desk 160cm,30
+GR-000118,3,LCK-CBL-01,Laptop Cable Lock,35
+GR-000118,4,USB-HUB-7P,USB Hub 7 Port,5

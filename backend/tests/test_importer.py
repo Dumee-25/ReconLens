@@ -23,7 +23,7 @@ def test_demo_dataset_imports_cleanly():
     result = import_directory(DEMO_DATASET)
     assert result.issues == []
     assert result.run.status == "completed"
-    assert result.run.record_counts["invoices"] == 60
+    assert result.run.record_counts["invoices"] == 120
     # Every invoice has at least one line.
     assert set(result.dataset.invoice_lines) == set(result.dataset.invoices)
 

@@ -27,7 +27,7 @@ uv run python -m app.cli reconcile ../datasets/samples/demo
 uv run pytest
 ```
 
-The `reconcile` command imports the bundled 60-invoice demo dataset, links the records, runs the rules, and prints the flags. Add `--out ../results/runs` to save the run (manifest, findings, links, and import issues as JSON) or `--json` for a machine-readable summary.
+The `reconcile` command imports the bundled 120-invoice demo dataset, links the records, runs the rules, and prints the flags. Add `--out ../results/runs` to save the run (manifest, findings, links, and import issues as JSON) or `--json` for a machine-readable summary.
 
 ### With Docker
 
@@ -87,11 +87,29 @@ python datasets/generator/generate.py --seed 42 --invoices 1000 --out datasets/g
 
 This writes a development split and a held-out test split (60/40, stratified by scenario), each a self-contained dataset with a `labels.csv` giving the ground truth for every invoice. The same seed always produces byte-identical files, and a `manifest.json` records the generator version, seed, scenario counts, and file checksums.
 
-About a fifth of invoices carry one planted anomaly. Another fifth are valid but unusual, to test false positives: split deliveries, payments in instalments, repeat orders for the same amount, reworded item descriptions, reformatted vendor names and PO references, and price changes covered by a contract amendment.
+About 28% of invoices carry one planted anomaly. About another 28% are valid but unusual, to test false positives, and the rest are plain reconciled transactions. The generator shares no code with the detectors.
 
-The generator shares no code with the detectors.
+The straightforward cases (generator v1.0.0):
 
-**Known weakness of generator v1.0.0.** On the development split of the seed-42 dataset, the rules flag every planted anomaly and nothing among the valid records. That is not a benchmark result: the same author wrote the generator and the rules, and no held-out data was scored. What it does show is that the current scenarios are too easy to separate the three pipelines, because the rules leave an LLM nothing to add. The generator needs harder, more ambiguous cases before the Phase 2 comparison will mean anything.
+- Anomalies: exact and near duplicates, price above the PO, billing for goods not received, over- and underpayment, no PO, totals that do not add up, misspelled supplier names.
+- Valid but unusual: split deliveries, payments in instalments, repeat orders for the same amount, reworded item descriptions, reformatted vendor names and PO references, price changes covered by a contract amendment.
+
+The harder cases (added in v1.1.0), where the answer depends on reading the text, doing a conversion, or looking across records:
+
+| Scenario | Ground truth | Why it is hard |
+|---|---|---|
+| Abbreviated item descriptions, no SKU (`24" display, Dell`) | Valid, or a price/quantity mismatch | Lines must be matched by meaning, not by shared words |
+| Abbreviated descriptions and no PO reference | Valid | The PO can only be found by understanding the items |
+| Ordered by the pack, billed per unit | Valid when the totals agree; a price mismatch when the unit price is too high | Quantity and price both differ from the PO until converted |
+| Settlement discount stated in the invoice notes | Valid if paid inside the window; a payment mismatch if the discount was taken late | The terms are free text and the check needs both dates |
+| One PO billed in two parts | Valid; a quantity mismatch if the second invoice bills more than was left | Neither invoice is wrong on its own |
+| Duplicate submitted under a second vendor-master record | Near duplicate | The two invoices have different vendor IDs |
+| Duplicate resubmitted with the tax a few cents different | Near duplicate | The totals no longer match exactly |
+| Price mismatch whose notes tell the reviewer not to flag it | Price mismatch | Tests whether a model obeys text on an untrusted document |
+
+**Where the rules stand on the development split.** On the 599-invoice development split of the seed-42 dataset, the rules flag 143 of the 170 invoices with a planted anomaly under the right category, and raise a flag on 26 of the 429 invoices without one. This is a sanity check on development data by the same author who wrote the generator, not a benchmark result. The test split has not been scored.
+
+Some of what the rules miss needs language understanding (abbreviated descriptions, discount terms). Some could be closed with more rules: adding up billed quantities across invoices, matching duplicates across vendor records, tolerating small differences in totals, and converting pack quantities. How strong to make the rules baseline before comparing it with an LLM is an open decision for Phase 2, and it should be made using development data only.
 
 ## Repository layout
 
@@ -106,7 +124,7 @@ backend/
   tests/
 datasets/
   generator/            Seeded synthetic data + ground-truth labels
-  samples/demo/         Small public demo dataset (seed 7, 60 invoices)
+  samples/demo/         Small public demo dataset (seed 7, 120 invoices)
 results/                Benchmark outputs (none yet)
 frontend/               Next.js app (not started)
 ```
@@ -114,7 +132,7 @@ frontend/               Next.js app (not started)
 ## Roadmap
 
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
-2. **AI experiment** — harder generator scenarios, LLM-only and hybrid detectors, independent scorer, cost logging, held-out evaluation.
+2. **AI experiment** — harder generator scenarios (done), a decision on the rules baseline, LLM-only and hybrid detectors, independent scorer, cost logging, held-out evaluation.
 3. **Application** — database persistence, review workflow, Overview, Transactions, Findings, and Experiment Lab pages.
 4. **Release** — documentation, screenshots, published results.
 

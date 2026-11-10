@@ -96,8 +96,8 @@ def test_clean_invoices_raise_no_flags(split_dataset):
 
 
 def test_single_dataset_mode(generator_module, tmp_path):
-    manifest = generator_module.generate(tmp_path, seed=7, n_invoices=60, single=True)
-    assert manifest["dataset"]["invoices"] == 60
+    manifest = generator_module.generate(tmp_path, seed=7, n_invoices=120, single=True)
+    assert manifest["dataset"]["invoices"] == 120
     assert (tmp_path / "invoices.csv").is_file()
     assert not (tmp_path / "dev").exists()
 
@@ -110,5 +110,40 @@ def test_too_few_invoices_is_an_error(generator_module, tmp_path):
 def test_committed_demo_sample_matches_the_generator(generator_module, tmp_path):
     from tests.conftest import DEMO_DATASET
 
-    generator_module.generate(tmp_path, seed=7, n_invoices=60, single=True)
+    generator_module.generate(tmp_path, seed=7, n_invoices=120, single=True)
     assert _file_bytes(tmp_path) == _file_bytes(DEMO_DATASET)
+
+
+def test_valid_invoices_are_arithmetically_consistent(split_dataset):
+    """Per-unit billing, part billing and discounts must not break the sums."""
+    directory = split_dataset / "dev"
+    result = reconcile(import_directory(directory))
+    valid = {row["invoice_id"] for row in _labels(directory) if row["is_anomaly"] == "false"}
+    broken = [
+        f for f in result.findings
+        if f.invoice_id in valid and f.type.value == "total_inconsistency"
+    ]
+    assert broken == []
+
+
+def test_anomaly_labels_carry_evidence_and_a_positive_amount(split_dataset):
+    for split in ("dev", "test"):
+        for row in _labels(split_dataset / split):
+            if row["is_anomaly"] == "true":
+                assert row["expected_evidence"]
+                assert row["amount"] == "" or float(row["amount"]) > 0
+            else:
+                assert row["amount"] == "" and row["expected_evidence"] == ""
+
+
+def test_second_vendor_records_are_written_for_cross_vendor_duplicates(split_dataset):
+    for split in ("dev", "test"):
+        directory = split_dataset / split
+        data = import_directory(directory).dataset
+        rows = [r for r in _labels(directory) if r["scenario"] == "duplicate_across_vendor_records"]
+        for row in rows:
+            copy = data.invoices[row["invoice_id"]]
+            original = data.invoices[row["related_record_ids"]]
+            assert copy.vendor_id != original.vendor_id
+            assert copy.vendor_id in data.vendors
+            assert copy.total_minor == original.total_minor

@@ -54,5 +54,5 @@ def test_cli_reconcile(tmp_path, capsys):
     code = cli.main(["reconcile", str(DEMO_DATASET), "--out", str(tmp_path), "--json"])
     assert code == 0
     summary = json.loads(capsys.readouterr().out)
-    assert summary["record_counts"]["invoices"] == 60
+    assert summary["record_counts"]["invoices"] == 120
     assert (tmp_path / summary["run_id"] / "findings.json").is_file()
