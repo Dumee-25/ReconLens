@@ -36,3 +36,9 @@ Thumbs.db
 # Local data (never commit real financial records)
 datasets/private/
 *.sqlite3
+
+# Reproducible from the generator seed, so not committed
+datasets/generated/
+
+# Saved reconciliation runs from local use
+results/runs/

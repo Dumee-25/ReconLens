@@ -1,0 +1,60 @@
+{
+  "currency": "USD",
+  "dataset": {
+    "anomalous_invoices": 16,
+    "categories": {
+      "duplicate_invoice": 1,
+      "missing_po": 2,
+      "near_duplicate": 2,
+      "none": 44,
+      "payment_mismatch": 2,
+      "price_mismatch": 4,
+      "quantity_mismatch": 2,
+      "supplier_inconsistency": 1,
+      "total_inconsistency": 2
+    },
+    "invoices": 60,
+    "scenarios": {
+      "clean": 28,
+      "contract_amendment": 1,
+      "description_variant": 2,
+      "duplicate_invoice": 1,
+      "duplicate_invoice_original": 1,
+      "missing_po": 2,
+      "near_duplicate": 1,
+      "near_duplicate_no_po_ref": 1,
+      "near_duplicate_no_po_ref_original": 1,
+      "near_duplicate_original": 1,
+      "partial_payments": 2,
+      "payment_overpaid": 1,
+      "payment_underpaid": 1,
+      "po_reference_format_variant": 1,
+      "po_reference_omitted": 1,
+      "price_before_amendment": 1,
+      "price_mismatch": 2,
+      "price_mismatch_no_sku": 1,
+      "quantity_mismatch": 2,
+      "recurring_same_amount": 2,
+      "split_delivery": 2,
+      "supplier_misspelled": 1,
+      "total_inconsistency": 2,
+      "vendor_name_format_variant": 2
+    },
+    "sha256": {
+      "goods_receipts.csv": "8aa9420e29779497437bab7f3efcda66295e9af75326a91d9c4a6346ba96799f",
+      "invoice_lines.csv": "92fa78c1706fd2d1ed70ceb6a09ea93baffcceabbd040bc3d9ef462fedf46493",
+      "invoices.csv": "c9b951bfe94d8238828c8239d75b873938474111280d4688fa0c1db71c7db84c",
+      "labels.csv": "f55bcb0979629c4e113059809271603b502032d59d8e16810d8f965bc0536ac4",
+      "payments.csv": "d32e4cf6b99356b86396c13e6b3866fc7605016d996173b5494b996df687c470",
+      "po_amendments.csv": "a20cc5acb18098bff8b29aa69a0bab46de28d6e5c6fc2ddf6e7aa9239a92ed4c",
+      "po_lines.csv": "597ac5d9a84052cfeef18bdf37dbffb21acd03c86b8504372f9189bf83c90619",
+      "purchase_orders.csv": "f6364cbe0369544bd223519cbd512b17f5344d88661cae66b7c509adc40fe9eb",
+      "receipt_lines.csv": "7f5ce8d4623a5c1c6b826661f8ac9b8af7c9bec9f6b9a892a43ed55726a4ccef",
+      "vendors.csv": "28922db055e3c516eabb9b2a2d36f10c480f1e751b275e9c64970530eebaeb2b"
+    }
+  },
+  "generator_version": "1.0.0",
+  "invoices": 60,
+  "note": "Synthetic data. No real companies, people or transactions.",
+  "seed": 7
+}

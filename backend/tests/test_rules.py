@@ -1,0 +1,306 @@
+"""Known-answer cases for the rules detector."""
+
+from datetime import date
+
+from app.detectors import rules
+from app.schemas.findings import DetectionConfig, Finding, FindingType, Severity
+from app.services.matching import match_records
+
+MONITORS = [("MON-24", "Dell 24in Monitor", 20, 18000)]
+MIXED = [("MON-24", "Dell 24in Monitor", 20, 18000), ("KBD-1", "Wireless Keyboard", 5, 4500)]
+
+
+def detect(builder, config: DetectionConfig | None = None) -> list[Finding]:
+    return rules.detect(builder.data, match_records(builder.data, config), config)
+
+
+def kinds(findings: list[Finding]) -> list[FindingType]:
+    return sorted(f.type for f in findings)
+
+
+def cited(finding: Finding) -> set[tuple[str, str]]:
+    return {(e.record_type, e.field) for e in finding.evidence}
+
+
+def test_fully_reconciled_records_raise_nothing(builder):
+    builder.reconciled("1", MONITORS).reconciled("2", MIXED, tax=3000)
+    assert detect(builder) == []
+
+
+# -- price ------------------------------------------------------------------
+
+
+def test_price_mismatch_from_the_specification_example(builder):
+    # PO: 20 monitors at $180. Invoice: 20 monitors at $195. Difference: $300.
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", [("MON-24", "Dell 24in Monitor", 20, 19500)], po_id="PO-1")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PRICE_MISMATCH
+    assert finding.amount_minor == 30000
+    assert finding.currency == "USD"
+    assert finding.invoice_id == "I-1"
+    assert finding.related_record_ids == ["PO-1"]
+    assert finding.detection_method == "rule"
+    assert {("invoice_line", "unit_price"), ("po_line", "unit_price")} <= cited(finding)
+    assert "USD 300.00" in finding.explanation
+
+
+def test_price_below_po_is_flagged_without_exposure(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", [("MON-24", "Dell 24in Monitor", 20, 17000)], po_id="PO-1")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PRICE_MISMATCH
+    assert finding.amount_minor is None
+
+
+def test_price_tolerance_is_configurable(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", [("MON-24", "Dell 24in Monitor", 20, 18001)], po_id="PO-1")
+    assert kinds(detect(builder)) == [FindingType.PRICE_MISMATCH]
+    assert detect(builder, DetectionConfig(price_tolerance_minor=1)) == []
+
+
+def test_amendment_in_force_makes_the_new_price_valid(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.amendment("AMD-1", "PO-1", 1, 19500, date(2026, 1, 10))
+    builder.invoice(
+        "I-1", [("MON-24", "Dell 24in Monitor", 20, 19500)], po_id="PO-1",
+        invoice_date=date(2026, 1, 15),
+    )
+    assert detect(builder) == []
+
+
+def test_amendment_not_yet_in_force_does_not_excuse_the_price(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.amendment("AMD-1", "PO-1", 1, 19500, date(2026, 2, 1))
+    builder.invoice(
+        "I-1", [("MON-24", "Dell 24in Monitor", 20, 19500)], po_id="PO-1",
+        invoice_date=date(2026, 1, 15),
+    )
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PRICE_MISMATCH
+    assert finding.amount_minor == 30000
+    assert ("po_amendment", "effective_date") in cited(finding)
+
+
+def test_finding_on_an_inferred_po_link_says_so(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", [("MON-24", "Dell 24in Monitor", 20, 19500)])
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PRICE_MISMATCH
+    assert finding.link_method == "fuzzy_lines"
+    assert finding.link_confidence < 0.95
+    assert "inferred" in finding.explanation
+
+
+# -- quantity ---------------------------------------------------------------
+
+
+def test_quantity_billed_above_quantity_received(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 17})
+    builder.invoice("I-1", MONITORS, po_id="PO-1")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.QUANTITY_MISMATCH
+    assert finding.amount_minor == 3 * 18000
+    assert {("invoice_line", "quantity"), ("receipt_line", "quantity_received")} <= cited(finding)
+    assert "GR-1" in finding.related_record_ids
+
+
+def test_split_deliveries_are_added_together(builder):
+    builder.po("PO-1", MONITORS)
+    builder.receipt("GR-1", "PO-1", {1: 12}).receipt("GR-2", "PO-1", {1: 8})
+    builder.invoice("I-1", MONITORS, po_id="PO-1")
+    assert detect(builder) == []
+
+
+def test_nothing_received_at_all(builder):
+    builder.po("PO-1", MONITORS).invoice("I-1", MONITORS, po_id="PO-1")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.QUANTITY_MISMATCH
+    assert finding.amount_minor == 20 * 18000
+    assert "no goods receipt on file" in finding.explanation
+
+
+# -- duplicates -------------------------------------------------------------
+
+
+def test_exact_duplicate_flags_the_later_invoice(builder):
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.invoice(
+        "I-2", MONITORS, number="inv-500", po_id="PO-1", invoice_date=date(2026, 1, 25)
+    )
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.DUPLICATE_INVOICE
+    assert finding.invoice_id == "I-2"
+    assert finding.related_record_ids == ["I-1"]
+    assert finding.amount_minor == 360000
+    assert finding.severity == Severity.HIGH
+
+
+def test_near_duplicate_with_altered_invoice_number(builder):
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.invoice(
+        "I-2", MONITORS, number="INV-500-A", po_id="PO-1", invoice_date=date(2026, 1, 25)
+    )
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.NEAR_DUPLICATE
+    assert finding.invoice_id == "I-2"
+    assert finding.related_record_ids == ["I-1"]
+
+
+def test_repeat_orders_on_separate_pos_are_not_duplicates(builder):
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.reconciled("2", MONITORS, number="INV-501", invoice_date=date(2026, 2, 14))
+    assert detect(builder) == []
+
+
+def test_near_duplicate_outside_the_window_is_ignored(builder):
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.invoice(
+        "I-2", MONITORS, number="INV-777", po_id="PO-1", invoice_date=date(2026, 6, 1)
+    )
+    assert detect(builder) == []
+
+
+def test_three_copies_produce_two_duplicate_flags(builder):
+    builder.reconciled("1", MONITORS, number="INV-500")
+    for n, day in ((2, 20), (3, 25)):
+        builder.invoice(
+            f"I-{n}", MONITORS, number="INV-500", po_id="PO-1", invoice_date=date(2026, 1, day)
+        )
+    findings = detect(builder)
+    assert kinds(findings) == [FindingType.DUPLICATE_INVOICE] * 2
+    assert {f.invoice_id for f in findings} == {"I-2", "I-3"}
+    assert len({f.finding_id for f in findings}) == 2
+
+
+# -- missing PO -------------------------------------------------------------
+
+
+def test_invoice_without_any_matching_po(builder):
+    builder.invoice("I-1", MONITORS)
+    builder.invoice("I-2", MIXED, po_id="PO-404")
+    findings = detect(builder)
+    assert kinds(findings) == [FindingType.MISSING_PO] * 2
+    by_invoice = {f.invoice_id: f for f in findings}
+    assert by_invoice["I-1"].amount_minor == 360000
+    assert "no purchase order reference" in by_invoice["I-1"].explanation
+    assert "'PO-404'" in by_invoice["I-2"].explanation
+    assert ("invoice", "po_id") in cited(by_invoice["I-2"])
+
+
+# -- totals -----------------------------------------------------------------
+
+
+def test_total_that_is_not_subtotal_plus_tax(builder):
+    builder.reconciled("1", MONITORS, tax=28800, total=360000 + 28800 + 5000)
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.TOTAL_INCONSISTENCY
+    assert finding.amount_minor == 5000
+    assert {("invoice", "subtotal"), ("invoice", "tax"), ("invoice", "total")} <= cited(finding)
+
+
+def test_line_total_that_is_not_quantity_times_price(builder):
+    builder.reconciled("1", MONITORS, line_totals={1: 361200})
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.TOTAL_INCONSISTENCY
+    assert finding.amount_minor == 1200
+    assert ("invoice_line", "line_total") in cited(finding)
+
+
+def test_subtotal_that_is_not_the_sum_of_lines(builder):
+    builder.reconciled("1", MIXED, subtotal=380000)
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.TOTAL_INCONSISTENCY
+    assert finding.amount_minor == (360000 + 22500) - 380000
+
+
+# -- payments ---------------------------------------------------------------
+
+
+def test_overpayment(builder):
+    builder.reconciled("1", MONITORS)
+    builder.payment("PAY-1b", "I-1", 360000)  # paid twice
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PAYMENT_MISMATCH
+    assert finding.amount_minor == 360000
+    assert finding.related_record_ids == ["PAY-1", "PAY-1b"]
+    assert "overpaid" in finding.explanation
+
+
+def test_underpayment_is_low_priority(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", MONITORS, po_id="PO-1").payment("PAY-1", "I-1", 359000)
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PAYMENT_MISMATCH
+    assert finding.amount_minor == 1000
+    assert finding.severity == Severity.LOW
+
+
+def test_instalments_that_add_up_and_unpaid_invoices_are_fine(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", MONITORS, po_id="PO-1")
+    assert detect(builder) == []
+    builder.payment("PAY-1", "I-1", 160000).payment("PAY-2", "I-1", 200000)
+    assert detect(builder) == []
+
+
+def test_payment_in_another_currency_is_not_added_up(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", MONITORS, po_id="PO-1")
+    builder.payment("PAY-1", "I-1", 360000, currency="EUR")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PAYMENT_MISMATCH
+    assert finding.amount_minor is None
+    assert "not compared" in finding.explanation
+
+
+# -- supplier ---------------------------------------------------------------
+
+
+def test_misspelled_supplier_name(builder):
+    builder.reconciled("1", MONITORS, vendor_name="Acme Suply Ltd")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.SUPPLIER_INCONSISTENCY
+    assert finding.severity == Severity.LOW
+    assert finding.amount_minor is None
+    assert {("invoice", "vendor_name"), ("vendor", "name")} <= cited(finding)
+
+
+def test_different_supplier_name_is_higher_priority(builder):
+    builder.reconciled("1", MONITORS, vendor_name="Zenith Trading Partners")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.SUPPLIER_INCONSISTENCY
+    assert finding.severity == Severity.MEDIUM
+
+
+def test_supplier_formatting_differences_are_not_flagged(builder):
+    builder.reconciled("1", MONITORS, vendor_name="ACME SUPPLY, LIMITED.")
+    assert detect(builder) == []
+
+
+# -- general ----------------------------------------------------------------
+
+
+def test_every_finding_cites_evidence_and_ids_are_stable(builder):
+    builder.po("PO-1", MIXED).receipt("GR-1", "PO-1", {1: 18, 2: 5})
+    builder.invoice(
+        "I-1",
+        [("MON-24", "Dell 24in Monitor", 20, 19500), ("KBD-1", "Wireless Keyboard", 5, 4500)],
+        po_id="PO-1", vendor_name="Acme Suply Ltd", tax=100, total=5,
+    )
+    builder.payment("PAY-1", "I-1", 999)
+    builder.invoice("I-2", MONITORS)
+    first = detect(builder)
+    assert kinds(first) == sorted(
+        [
+            FindingType.PRICE_MISMATCH, FindingType.QUANTITY_MISMATCH,
+            FindingType.TOTAL_INCONSISTENCY, FindingType.PAYMENT_MISMATCH,
+            FindingType.SUPPLIER_INCONSISTENCY, FindingType.MISSING_PO,
+        ]
+    )
+    assert all(f.evidence and f.explanation for f in first)
+    assert [f.finding_id for f in first] == [f.finding_id for f in detect(builder)]
+    severities = [f.severity for f in first]
+    order = [Severity.HIGH, Severity.MEDIUM, Severity.LOW]
+    assert severities == sorted(severities, key=order.index)

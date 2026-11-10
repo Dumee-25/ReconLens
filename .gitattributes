@@ -1,0 +1,6 @@
+* text=auto
+# Dataset files are checksummed, so keep their bytes identical on every OS.
+*.csv text eol=lf
+*.json text eol=lf
+*.jsonl text eol=lf
+*.sh text eol=lf

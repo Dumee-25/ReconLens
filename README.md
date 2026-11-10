@@ -6,52 +6,122 @@ ReconLens compares invoices, purchase orders, goods receipts, and payment record
 
 It is two things at once: a working reconciliation prototype, and a reproducible experiment comparing three detection pipelines (rules-only, LLM-only, and hybrid) on labeled synthetic data.
 
-> **Status:** early scaffold. No pipeline has been implemented or benchmarked yet, so there are no results to report. See the [project specification](ReconLens_Project_Specification.md) for the full scope and roadmap.
+> **Status:** Phase 1 of four. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types, with no LLM involved. The LLM and hybrid pipelines, the benchmark, the web UI, and database persistence are not built yet, so **there are no benchmark results to report**. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
 
 ## Limitations
 
 - Not a replacement for a certified audit or a professional accountant.
 - It flags items for human review. A flag is a mismatch, not evidence of fraud.
 - No payment initiation or accounting write-back.
-- All benchmark data is synthetic. Any figures published here will be synthetic benchmark findings, not verified customer savings.
+- All data here is synthetic. Amounts shown are flagged exposure in test data, not money lost or recovered.
+- Single currency per comparison. Amounts in different currencies are never added together, and there is no conversion.
 
-## Planned stack
+## Quick start
 
-| Layer | Technology |
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+cd backend
+uv sync
+uv run python -m app.cli reconcile ../datasets/samples/demo
+uv run pytest
+```
+
+The `reconcile` command imports the bundled 60-invoice demo dataset, links the records, runs the rules, and prints the flags. Add `--out ../results/runs` to save the run (manifest, findings, links, and import issues as JSON) or `--json` for a machine-readable summary.
+
+### With Docker
+
+```bash
+docker compose up --build
+curl -X POST http://localhost:8000/api/demo/reconcile
+```
+
+If port 8000 is taken, set `BACKEND_PORT` (for example `BACKEND_PORT=8010 docker compose up --build`). The API has two endpoints so far: `GET /health` and `POST /api/demo/reconcile`.
+
+PostgreSQL is defined in the compose file but the backend does not use it yet, so it only starts with `docker compose --profile db up`.
+
+## What the rules detect
+
+| Type | Rule |
 |---|---|
-| Frontend | Next.js, TypeScript, Tailwind CSS, shadcn/ui, Recharts |
-| Backend | Python, FastAPI, Pydantic |
-| Data | pandas, `Decimal` for money, PostgreSQL |
-| LLM | Provider-agnostic adapter with structured JSON output |
-| Testing | pytest, typed schemas, deterministic ground-truth scorer |
-| Local environment | Docker Compose |
+| Duplicate invoice | Same vendor, invoice number, and total as an earlier invoice |
+| Near duplicate | Same vendor, line items, and total as an earlier invoice within 60 days, with a different number and not tied to a different PO |
+| Price mismatch | Invoice unit price differs from the PO price, or from an amended price in force on the invoice date |
+| Quantity mismatch | Billed quantity exceeds the quantity received across all goods receipts |
+| Payment mismatch | Payments recorded against an invoice do not add up to its total |
+| Missing PO | No PO matches the reference, and no unclaimed PO from the vendor matches the line items |
+| Total inconsistency | A line total is not quantity x unit price, the subtotal is not the sum of lines, or the total is not subtotal + tax |
+| Supplier inconsistency | The supplier name on the invoice differs from the name on file beyond formatting |
+
+Every finding lists the exact record fields it relies on, and every amount is computed in code using integer minor units (cents). Thresholds live in `DetectionConfig` in [backend/app/schemas/findings.py](backend/app/schemas/findings.py).
+
+### How records are linked
+
+An invoice is linked to a PO by its reference: exactly, or after normalizing formatting (`PO-000123` and `po 123` are the same reference). If the reference is blank or unknown, ReconLens looks for exactly one unclaimed PO from the same vendor whose lines the invoice reproduces. That link is marked `fuzzy_lines` with a confidence below the reference-based links, and any finding that depends on it says the link was inferred. When two POs fit equally well, no link is made.
+
+## Data
+
+### CSV format
+
+A dataset is a directory of CSV files. [datasets/samples/demo](datasets/samples/demo) is a working example of each.
+
+| File | Columns |
+|---|---|
+| `vendors.csv` | `vendor_id`, `name` |
+| `purchase_orders.csv` | `po_id`, `vendor_id`, `vendor_name`, `order_date`, `currency` |
+| `po_lines.csv` | `po_id`, `line_no`, `sku`, `description`, `quantity`, `unit_price` |
+| `po_amendments.csv` (optional) | `amendment_id`, `po_id`, `line_no`, `new_unit_price`, `effective_date`, `reference` |
+| `goods_receipts.csv` | `receipt_id`, `po_id`, `receipt_date` |
+| `receipt_lines.csv` | `receipt_id`, `po_line_no`, `sku`, `description`, `quantity_received` |
+| `invoices.csv` | `invoice_id`, `invoice_number`, `vendor_id`, `vendor_name`, `po_id`, `invoice_date`, `currency`, `subtotal`, `tax`, `total`, `notes` |
+| `invoice_lines.csv` | `invoice_id`, `line_no`, `sku`, `description`, `quantity`, `unit_price`, `line_total` |
+| `payments.csv` | `payment_id`, `invoice_id`, `payment_date`, `currency`, `amount` |
+
+Dates are `YYYY-MM-DD`. Amounts are plain decimals such as `1234.50`, with no currency symbols or thousands separators. Rows that fail validation are reported with their file and line number and skipped; they are never repaired silently.
+
+### Synthetic data generator
+
+```bash
+python datasets/generator/generate.py --seed 42 --invoices 1000 --out datasets/generated/v1
+```
+
+This writes a development split and a held-out test split (60/40, stratified by scenario), each a self-contained dataset with a `labels.csv` giving the ground truth for every invoice. The same seed always produces byte-identical files, and a `manifest.json` records the generator version, seed, scenario counts, and file checksums.
+
+About a fifth of invoices carry one planted anomaly. Another fifth are valid but unusual, to test false positives: split deliveries, payments in instalments, repeat orders for the same amount, reworded item descriptions, reformatted vendor names and PO references, and price changes covered by a contract amendment.
+
+The generator shares no code with the detectors.
+
+**Known weakness of generator v1.0.0.** On the development split of the seed-42 dataset, the rules flag every planted anomaly and nothing among the valid records. That is not a benchmark result: the same author wrote the generator and the rules, and no held-out data was scored. What it does show is that the current scenarios are too easy to separate the three pipelines, because the rules leave an LLM nothing to add. The generator needs harder, more ambiguous cases before the Phase 2 comparison will mean anything.
 
 ## Repository layout
 
 ```text
-frontend/               Next.js app
 backend/
   app/
-    api/                HTTP endpoints
-    schemas/            Typed request/response models
-    services/           Import, matching, findings, reporting
-    detectors/          Rules, LLM, and hybrid pipelines
-    experiments/        Runner, metrics, evaluator
-    database/
+    schemas/            Typed records, findings, detection settings
+    services/           Money, normalization, CSV import, matching, reconcile
+    detectors/rules.py  Pipeline A: deterministic rules
+    cli.py              Command line entry point
+    main.py             FastAPI app
   tests/
 datasets/
   generator/            Seeded synthetic data + ground-truth labels
-  samples/              Small public demo dataset
-results/                Reproducible benchmark outputs
+  samples/demo/         Small public demo dataset (seed 7, 60 invoices)
+results/                Benchmark outputs (none yet)
+frontend/               Next.js app (not started)
 ```
 
 ## Roadmap
 
-1. **Financial core** — schemas, seeded synthetic data generator, CSV import, matching, deterministic rules, tests.
-2. **AI experiment** — LLM-only and hybrid detectors, independent evaluator, cost logging, held-out evaluation.
-3. **Application** — Overview, Transactions, Findings, Detail, and Experiment Lab pages.
-4. **Release** — Docker Compose setup, documentation, published results.
+1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
+2. **AI experiment** — harder generator scenarios, LLM-only and hybrid detectors, independent scorer, cost logging, held-out evaluation.
+3. **Application** — database persistence, review workflow, Overview, Transactions, Findings, and Experiment Lab pages.
+4. **Release** — documentation, screenshots, published results.
 
 ## Configuration
 
 Copy `.env.example` to `.env` and fill in values. Never commit real secrets or real financial records.
+
+## License
+
+[MIT](LICENSE)
