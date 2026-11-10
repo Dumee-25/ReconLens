@@ -13,6 +13,7 @@ import sys
 
 from app.experiments.labels import LabelError, load_labels
 from app.experiments.runner import (
+    PIPELINES,
     HeldOutError,
     guard_held_out,
     load_predictions,
@@ -20,6 +21,7 @@ from app.experiments.runner import (
     save_run,
 )
 from app.experiments.scorer import ScoreReport, score
+from app.llm.base import LLMConfig, LLMError
 from app.services.importer import import_directory
 from app.services.money import format_money
 from app.services.reconcile import reconcile_directory, save
@@ -73,26 +75,60 @@ def _print_report(report: ScoreReport) -> None:
 
 
 def _evaluate(args: argparse.Namespace) -> int:
+    llm_config = LLMConfig(
+        model=args.model, base_url=args.ollama_url, seed=args.llm_seed, max_calls=args.max_calls
+    )
+    cache_dir = args.cache_dir or (f"{args.out}/_cache" if args.out else None)
+
+    def progress(done: int, total: int) -> None:
+        if done == total or done % 10 == 0:
+            print(f"  reviewed {done} of {total} invoices", file=sys.stderr, flush=True)
+
     try:
         run = run_experiment(
-            args.dataset, pipeline=args.pipeline, final=args.final,
-            bootstrap_resamples=args.bootstrap, bootstrap_seed=args.seed,
+            args.dataset, pipeline=args.pipeline, llm_config=llm_config, final=args.final,
+            sample=args.sample, sample_seed=args.sample_seed, cache_dir=cache_dir,
+            bootstrap_resamples=args.bootstrap, bootstrap_seed=args.seed, progress=progress,
         )
-    except (HeldOutError, LabelError, ValueError) as exc:
+    except (HeldOutError, LabelError, LLMError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    llm = run.metadata["llm"]
     if args.json:
         print(run.result.report.model_dump_json(indent=2))
     else:
         split = "HELD-OUT TEST SPLIT" if run.metadata["dataset"]["held_out_split"] else "dataset"
         print(f"Pipeline '{run.metadata['pipeline']}' on {split} {args.dataset}")
         print("Synthetic data. These are benchmark figures, not real-world savings.")
+        if run.metadata["dataset"]["sample"]:
+            print(f"A sample of {run.metadata['dataset']['invoices_scored']} invoices, not the full set.")
         _print_report(run.result.report)
         print(
             f"  time                 {run.metadata['seconds']}s"
             f" ({run.metadata['ms_per_invoice']} ms per invoice)"
         )
         print(f"  LLM/API cost         USD {run.metadata['cost_usd']:.2f}")
+        if llm:
+            print(f"  model                {llm['model']} ({llm['provider']})")
+            if "escalated_invoices" in llm:
+                print(f"  escalated to model   {llm['escalated_invoices']} invoice(s)")
+            print(
+                f"  model calls          {llm['model_calls']}"
+                f" ({llm['input_tokens']} tokens in, {llm['output_tokens']} out)"
+            )
+            print(
+                f"  model findings       {llm['findings_accepted']} accepted,"
+                f" {llm['findings_rejected']} rejected for lack of valid evidence"
+            )
+            print(f"  citations valid      {_percent(llm['citation_validity_rate'])}")
+    if llm and (llm["invoices_failed"] or llm["invoices_skipped_for_budget"]):
+        # Never let a partial run pass for a complete one.
+        print(
+            f"WARNING: {llm['invoices_failed']} invoice(s) failed and"
+            f" {llm['invoices_skipped_for_budget']} were skipped for budget. They count as"
+            " not flagged, so these figures understate the pipeline.",
+            file=sys.stderr,
+        )
     if args.out:
         print(f"\nSaved run to {save_run(run, args.out)}", file=sys.stderr)
     return 0
@@ -171,8 +207,17 @@ def main(argv: list[str] | None = None) -> int:
 
     ev = commands.add_parser("evaluate", help="run a pipeline on a labelled dataset and score it")
     ev.add_argument("dataset", help="dataset directory containing labels.csv")
-    ev.add_argument("--pipeline", default="rules", help="pipeline to run (only 'rules' so far)")
+    ev.add_argument("--pipeline", default="rules", choices=PIPELINES, help="pipeline to run")
     ev.add_argument("--out", help="directory to save the run under (e.g. ../results/experiments)")
+    ev.add_argument("--model", default=LLMConfig().model, help="Ollama model for llm and hybrid")
+    ev.add_argument("--ollama-url", default=LLMConfig().base_url, help="Ollama server address")
+    ev.add_argument("--llm-seed", type=int, default=0, help="model sampling seed (vary per run)")
+    ev.add_argument("--max-calls", type=int, help="stop calling the model after this many calls")
+    ev.add_argument("--sample", type=int, help="score a random sample of this many invoices")
+    ev.add_argument("--sample-seed", type=int, default=0, help="seed for --sample")
+    ev.add_argument(
+        "--cache-dir", help="where model replies are kept so an interrupted run can resume"
+    )
     scoring_options(ev)
     ev.set_defaults(func=_evaluate)
 

@@ -6,7 +6,7 @@ ReconLens compares invoices, purchase orders, goods receipts, and payment record
 
 It is two things at once: a working reconciliation prototype, and a reproducible experiment comparing three detection pipelines (rules-only, LLM-only, and hybrid) on labeled synthetic data.
 
-> **Status:** Phase 2 of four, in progress. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types, with no LLM involved. The labelled data generator and the scorer are in place. The LLM and hybrid pipelines, the web UI, and database persistence are not built yet, and the held-out test split has not been scored, so **there are no benchmark results to report**. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
+> **Status:** Phase 2 of four, in progress. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types, with no LLM involved. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place and run against a local model. The pipelines have only been smoke-tested on a few dozen development invoices; no full run has been made and the held-out test split has not been scored, so **there are no benchmark results to report**. The web UI and database persistence are not built yet. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
 
 ## Limitations
 
@@ -123,6 +123,44 @@ What remains needs language understanding rather than more rules:
 - Valid invoices with abbreviated descriptions and no PO reference are flagged as missing a PO (8 invoices).
 - Valid settlement discounts are flagged as underpayments, because the terms are free text (9 invoices). Discounts taken late are flagged for the same reason, not because the rule checked the deadline.
 
+## The LLM pipelines
+
+Both use a model through a small adapter ([backend/app/llm](backend/app/llm)). The only provider implemented is [Ollama](https://ollama.com), which runs an open model on your own machine: no API key, no fees, and anyone can repeat the runs. The default model is `qwen3:8b`.
+
+```bash
+ollama pull qwen3:8b
+cd backend
+uv run python -m app.cli evaluate ../datasets/generated/v1/dev --pipeline hybrid --out ../results/experiments
+```
+
+Use `--pipeline llm` for the LLM-only pipeline, `--sample 40` to try a random subset first, and `--llm-seed` to vary repeated runs. Model replies are cached under the output directory, so an interrupted run resumes where it stopped.
+
+**Pipeline B, LLM-only.** For each invoice the model is shown a bundle of related records and returns findings as structured JSON. The bundle is assembled by retrieval alone (identifiers, vendor ids, dates), with no judgement about what is wrong: the invoice, its payments, the PO it references or the vendor's recent POs if the reference is missing, their amendments and receipts, and other invoices on the same PO or from the same vendor within 60 days. This pipeline still relies on the shared CSV parsing, and its amounts and scores are computed by code.
+
+**Pipeline C, hybrid.** The rules run on everything. An invoice goes to the model only when the rules' own matching state shows they lacked what they needed:
+
+| Trigger | The model decides | The model may add |
+|---|---|---|
+| No PO could be linked | Missing PO | Price, quantity |
+| The PO link was inferred from line items | | Price, quantity |
+| Some invoice lines matched no PO line | | Price, quantity |
+| Paid less than the total, and the invoice has free-text notes | Payment mismatch | |
+
+Every other rule finding stands and the model cannot remove it. If a model call fails, the rules' findings for that invoice are kept.
+
+**What the model is not trusted with.**
+
+- **Evidence.** A citation must name a record that was in the bundle and a real field, or it is dropped. A finding left with no valid citation is rejected. Cited values are read from the data, not from the model.
+- **Arithmetic.** Amounts are computed by code from the cited records.
+- **Instructions in documents.** Invoice text reaches the model only as quoted data, and the prompt says to ignore instructions found there. The dataset includes invoices whose notes tell the reviewer not to flag them, to test this.
+- **Silent failure.** A reply that fails the schema is retried, then recorded as a failure. Failed and budget-skipped invoices are reported with the results.
+
+Each run records the model, its settings, a fingerprint of the prompt, the records each invoice's bundle contained, the raw replies, every accept or reject decision, token counts, and time.
+
+**Cost and time.** A local model has no API fee, so cost is reported as zero with that assumption stated, alongside token counts for estimating a paid API. On a laptop GPU with 6 GB of memory, `qwen3:8b` takes roughly 10 seconds per invoice, so LLM-only needs well over an hour for the development split, while hybrid sends only a fraction of invoices to the model.
+
+**What a result here will and will not show.** These runs compare rules with one small open model. They do not show how larger models would do.
+
 ## Scoring
 
 ```bash
@@ -130,7 +168,7 @@ cd backend
 uv run python -m app.cli evaluate ../datasets/generated/v1/dev --out ../results/experiments
 ```
 
-This runs a pipeline on a labelled dataset and scores it against `labels.csv`. Only the `rules` pipeline exists so far. Each run saves its raw predictions, the scorer's decision for every invoice, the metrics, and the metadata needed to repeat it. To score predictions produced elsewhere, use `score <dataset> <predictions.jsonl>`.
+This runs a pipeline (`rules`, `llm`, or `hybrid`) on a labelled dataset and scores it against `labels.csv`. Each run saves its raw predictions, the scorer's decision for every invoice, the metrics, and the metadata needed to repeat it. To score predictions produced elsewhere, use `score <dataset> <predictions.jsonl>`.
 
 The scorer is code, shares nothing with the detectors, and never asks a model whether a prediction is right. Its rules were fixed before any LLM pipeline was written:
 
@@ -165,6 +203,9 @@ backend/
     schemas/            Typed records, findings, detection settings
     services/           Money, normalization, CSV import, matching, reconcile
     detectors/rules.py  Pipeline A: deterministic rules
+    detectors/llm.py    Pipeline B: a model reviews record bundles
+    detectors/hybrid.py Pipeline C: rules, with selective escalation to the model
+    llm/                Model adapter (Ollama) and a scripted fake for tests
     experiments/        Labels, evidence grounding, scorer, experiment runner
     cli.py              Command line entry point
     main.py             FastAPI app
@@ -179,7 +220,7 @@ frontend/               Next.js app (not started)
 ## Roadmap
 
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
-2. **AI experiment** — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors, cost logging, held-out evaluation.
+2. **AI experiment** — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors with cost logging (done), full development runs, then one held-out evaluation with frozen configurations.
 3. **Application** — database persistence, review workflow, Overview, Transactions, Findings, and Experiment Lab pages.
 4. **Release** — documentation, screenshots, published results.
 

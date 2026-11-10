@@ -1,26 +1,39 @@
 """Run a pipeline on a labelled dataset, score it, and keep everything.
 
-Every run writes its own directory holding the raw predictions, the scorer's
-decision for each invoice, the metrics and the metadata needed to repeat it.
-Only the rules pipeline exists so far; the LLM pipelines will plug in here.
+Every run writes its own directory holding the raw predictions, the model's
+raw replies and the validator's decisions (for the LLM pipelines), the
+scorer's decision for each invoice, the metrics, and the metadata needed to
+repeat it.
 """
 
 from __future__ import annotations
 
 import csv
 import json
+import random
+import re
 import time
-from dataclasses import dataclass
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app.detectors.hybrid import run_hybrid
+from app.detectors.llm import (
+    PROMPT_VERSION,
+    InvoiceReview,
+    LLMDetector,
+    prompt_fingerprint,
+)
 from app.experiments.labels import is_held_out, load_labels
 from app.experiments.scorer import SCORER_VERSION, ScoreResult, score
+from app.llm.base import LLMClient, LLMConfig, make_client
 from app.schemas.findings import DetectionConfig, Finding
 from app.services.importer import import_directory
 from app.services.reconcile import reconcile
 
-PIPELINES = ("rules",)
+PIPELINES = ("rules", "llm", "hybrid")
 
 
 class HeldOutError(RuntimeError):
@@ -33,6 +46,7 @@ class ExperimentRun:
     metadata: dict
     predictions: list[Finding]
     result: ScoreResult
+    reviews: list[InvoiceReview] = field(default_factory=list)
 
 
 def guard_held_out(dataset_dir: str | Path, final: bool) -> bool:
@@ -73,29 +87,97 @@ def run_experiment(
     *,
     pipeline: str = "rules",
     config: DetectionConfig | None = None,
+    llm_config: LLMConfig | None = None,
+    client: LLMClient | None = None,
     final: bool = False,
+    sample: int | None = None,
+    sample_seed: int = 0,
+    cache_dir: str | Path | None = None,
     bootstrap_resamples: int = 1000,
     bootstrap_seed: int = 0,
+    progress: Callable[[int, int], None] | None = None,
 ) -> ExperimentRun:
+    """Run one pipeline once and score it.
+
+    ``sample`` scores a seeded random subset of invoices, for quick checks on
+    development data. The model still sees the full dataset's records when it
+    reviews a sampled invoice.
+    """
     if pipeline not in PIPELINES:
         raise ValueError(f"unknown pipeline {pipeline!r}; available: {', '.join(PIPELINES)}")
     directory = Path(dataset_dir)
     held_out = guard_held_out(directory, final)
     labels = load_labels(directory)
     config = config or DetectionConfig()
+    uses_model = pipeline != "rules"
+
+    if sample is not None and sample < len(labels):
+        chosen = set(random.Random(sample_seed).sample(sorted(labels), sample))
+        labels = {invoice_id: labels[invoice_id] for invoice_id in sorted(chosen)}
+    scored_ids = set(labels)
 
     started_at = datetime.now(UTC)
     started = time.perf_counter()
     imported = import_directory(directory)
-    reconciled = reconcile(imported, config)
+    data = imported.dataset
+
+    reviews: list[InvoiceReview] = []
+    llm_block: dict | None = None
+    if not uses_model:
+        predictions = reconcile(imported, config).findings
+    else:
+        llm_config = llm_config or LLMConfig()
+        client = client or make_client(llm_config)
+        cache_path = None
+        if cache_dir is not None:
+            model_slug = re.sub(r"[^A-Za-z0-9]+", "-", client.model).strip("-")
+            cache_path = Path(cache_dir) / (
+                f"{pipeline}-{model_slug}-{imported.run.checksum[:8]}"
+                f"-seed{llm_config.seed}-prompt{prompt_fingerprint()}.jsonl"
+            )
+        detector = LLMDetector(
+            data, client, llm_config, config,
+            pipeline=pipeline, cache_path=cache_path, progress=progress,
+        )
+        llm_block = {
+            "provider": llm_config.provider,
+            "model": client.model,
+            "settings": llm_config.model_dump(mode="json"),
+            "prompt_version": PROMPT_VERSION,
+            "prompt_fingerprint": prompt_fingerprint(),
+        }
+        if pipeline == "llm":
+            run = detector.review(sorted(scored_ids))
+            predictions, reviews = run.findings, run.reviews
+            llm_block.update(run.totals())
+        else:
+            hybrid = run_hybrid(data, detector, config, only=scored_ids)
+            predictions, reviews = hybrid.findings, hybrid.llm.reviews
+            llm_block.update(hybrid.llm.totals())
+            llm_block["escalated_invoices"] = len(hybrid.escalations)
+            llm_block["escalations_by_trigger"] = dict(
+                sorted(Counter(t for ts in hybrid.escalations.values() for t in ts).items())
+            )
+            llm_block["rule_findings_replaced_by_model"] = hybrid.rule_findings_replaced
+            llm_block["model_findings_outside_policy_ignored"] = hybrid.model_findings_ignored
+        llm_block["failed_invoice_ids"] = [r.invoice_id for r in reviews if r.status == "failed"]
+
+    predictions = [f for f in predictions if f.invoice_id in scored_ids]
     seconds = time.perf_counter() - started
 
     result = score(
-        labels, reconciled.findings, imported.dataset,
+        labels, predictions, data,
         bootstrap_resamples=bootstrap_resamples, bootstrap_seed=bootstrap_seed,
     )
-    invoices = len(imported.dataset.invoices)
+    invoices = len(scored_ids)
     cost_usd = 0.0
+    if uses_model:
+        cost_note = (
+            "Local inference: no API fees. Hardware and electricity are not costed. Token"
+            " counts are recorded so the cost on a paid API can be estimated."
+        )
+    else:
+        cost_note = "No LLM or API calls. The cost of local compute is not counted."
     metadata = {
         "pipeline": pipeline,
         "dataset": {
@@ -105,29 +187,33 @@ def run_experiment(
             "generator": _generator_info(directory),
             "record_counts": imported.run.record_counts,
             "import_issues": len(imported.issues),
+            "invoices_scored": invoices,
+            "sample": {"size": sample, "seed": sample_seed} if sample is not None else None,
         },
         "config": config.model_dump(mode="json"),
-        "model": None,
+        "llm": llm_block,
         "started_at": started_at.isoformat(),
         "seconds": round(seconds, 4),
         "ms_per_invoice": round(seconds * 1000 / invoices, 4) if invoices else None,
         "cost_usd": cost_usd,
         "cost_usd_per_1000_invoices": cost_usd / invoices * 1000 if invoices else None,
-        "cost_note": "No LLM or API calls. The cost of local compute is not counted.",
+        "cost_note": cost_note,
         "scorer_version": SCORER_VERSION,
     }
     run_id = f"{pipeline}-{imported.run.checksum[:8]}-{started_at.strftime('%Y%m%dT%H%M%SZ')}"
     return ExperimentRun(
-        run_id=run_id, metadata=metadata, predictions=reconciled.findings, result=result
+        run_id=run_id, metadata=metadata, predictions=predictions, result=result, reviews=reviews
     )
 
 
 def summary_row(run: ExperimentRun) -> dict:
     """One flat row per run, for comparing runs side by side."""
     report, meta = run.result.report, run.metadata
+    llm = meta["llm"] or {}
     return {
         "run_id": run.run_id,
         "pipeline": meta["pipeline"],
+        "model": llm.get("model"),
         "held_out_split": meta["dataset"]["held_out_split"],
         "invoices": report.invoices,
         "anomalous_invoices": report.anomalous_invoices,
@@ -142,6 +228,11 @@ def summary_row(run: ExperimentRun) -> dict:
         "amount_accuracy": report.amount_accuracy,
         "grounding_rate": report.grounding_rate,
         "evidence_coverage": report.evidence_coverage,
+        "model_calls": llm.get("model_calls"),
+        "invoices_failed": llm.get("invoices_failed"),
+        "input_tokens": llm.get("input_tokens"),
+        "output_tokens": llm.get("output_tokens"),
+        "citation_validity_rate": llm.get("citation_validity_rate"),
         "seconds": meta["seconds"],
         "cost_usd": meta["cost_usd"],
         "cost_usd_per_1000_invoices": meta["cost_usd_per_1000_invoices"],
@@ -158,6 +249,9 @@ def save_run(run: ExperimentRun, out_dir: str | Path) -> Path:
     write("run.json", json.dumps(run.metadata, indent=2, sort_keys=True) + "\n")
     write("predictions.jsonl", "".join(f.model_dump_json() + "\n" for f in run.predictions))
     write("metrics.json", run.result.report.model_dump_json(indent=2) + "\n")
+    if run.reviews:
+        # The model's raw replies and what the validator did with them.
+        write("model_reviews.jsonl", "".join(r.model_dump_json() + "\n" for r in run.reviews))
 
     with (target / "per_invoice.csv").open("w", encoding="utf-8", newline="") as handle:
         columns = list(type(run.result.outcomes[0]).model_fields)

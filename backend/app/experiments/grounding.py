@@ -169,6 +169,19 @@ class EvidenceIndex:
         vendor = self.data.vendors.get(record_id)
         return (vendor, None) if vendor else None
 
+    # -- reading ----------------------------------------------------------
+
+    def value(self, record_type: str, record_id: str, field: str) -> str:
+        """The stored value of a field, formatted the way findings cite it."""
+        record, currency = self._lookups[record_type](record_id)
+        attribute, is_money = FIELDS[record_type][field]
+        actual = getattr(record, attribute)
+        if is_money and currency:
+            return format_money(actual, currency)
+        if isinstance(actual, date):
+            return actual.isoformat()
+        return str(actual) if str(actual) != "" else "(blank)"
+
     # -- checking ---------------------------------------------------------
 
     def problem(self, evidence: EvidenceField) -> str | None:
