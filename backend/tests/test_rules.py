@@ -154,12 +154,162 @@ def test_repeat_orders_on_separate_pos_are_not_duplicates(builder):
     assert detect(builder) == []
 
 
-def test_near_duplicate_outside_the_window_is_ignored(builder):
+def test_outside_the_duplicate_window_it_is_still_billing_twice(builder):
     builder.reconciled("1", MONITORS, number="INV-500")
     builder.invoice(
         "I-2", MONITORS, number="INV-777", po_id="PO-1", invoice_date=date(2026, 6, 1)
     )
+    # Too far apart to call a resubmission, but the PO line is now billed twice.
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.QUANTITY_MISMATCH
+    assert finding.invoice_id == "I-2"
+
+
+def test_duplicate_is_not_also_reported_as_a_quantity_mismatch(builder):
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.invoice(
+        "I-2", MONITORS, number="INV-500-A", po_id="PO-1", invoice_date=date(2026, 1, 25)
+    )
+    assert kinds(detect(builder)) == [FindingType.NEAR_DUPLICATE]
+
+
+def test_near_duplicate_with_a_slightly_different_total(builder):
+    builder.reconciled("1", MONITORS, number="INV-500", tax=28800)
+    builder.invoice(
+        "I-2", MONITORS, number="INV-500-A", po_id="PO-1", tax=28837,
+        invoice_date=date(2026, 1, 25),
+    )
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.NEAR_DUPLICATE
+    assert finding.amount_minor == 360000 + 28837
+    assert "nearly the same total" in finding.explanation
+
+
+def test_same_goods_at_a_clearly_different_total_is_not_a_near_duplicate(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", MONITORS, tax=0)
+    builder.invoice("I-2", MONITORS, number="X-9", tax=36000, invoice_date=date(2026, 1, 25))
+    assert FindingType.NEAR_DUPLICATE not in kinds(detect(builder))
+
+
+def test_near_duplicate_under_a_second_vendor_record(builder):
+    builder.vendor("V2", "ACME SUPPLY LTD - Accounts Receivable")
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.invoice(
+        "I-2", MONITORS, number="INV-500", vendor_id="V2", invoice_date=date(2026, 1, 25)
+    )
+    findings = detect(builder)
+    (duplicate,) = [f for f in findings if f.type == FindingType.NEAR_DUPLICATE]
+    assert duplicate.invoice_id == "I-2"
+    assert duplicate.related_record_ids == ["I-1"]
+    assert ("vendor", "name") in cited(duplicate)
+    assert "different vendor record" in duplicate.explanation
+
+
+def test_unrelated_vendors_with_the_same_goods_are_not_duplicates(builder):
+    builder.vendor("V2", "Zenith Trading Partners Inc")
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.po("PO-2", MONITORS, vendor_id="V2").receipt("GR-2", "PO-2", {1: 20})
+    builder.invoice(
+        "I-2", MONITORS, number="Z-1", vendor_id="V2", po_id="PO-2",
+        invoice_date=date(2026, 1, 25),
+    )
     assert detect(builder) == []
+
+
+def test_another_vendor_billing_the_same_po_for_the_same_goods(builder):
+    builder.vendor("V2", "Zenith Trading Partners Inc")
+    builder.reconciled("1", MONITORS, number="INV-500")
+    builder.invoice(
+        "I-2", MONITORS, number="Z-1", vendor_id="V2", po_id="PO-1",
+        invoice_date=date(2026, 1, 25),
+    )
+    assert kinds(detect(builder)) == [FindingType.NEAR_DUPLICATE]
+
+
+# -- billing one PO over several invoices -----------------------------------
+
+FIRST_PART = [("MON-24", "Dell 24in Monitor", 12, 18000)]
+SECOND_PART = [("MON-24", "Dell 24in Monitor", 8, 18000)]
+
+
+def test_part_billing_within_what_was_received_is_fine(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 12}).receipt("GR-2", "PO-1", {1: 8})
+    builder.invoice("I-1", FIRST_PART, po_id="PO-1")
+    builder.invoice("I-2", SECOND_PART, po_id="PO-1", invoice_date=date(2026, 1, 28))
+    assert detect(builder) == []
+
+
+def test_second_invoice_bills_more_than_was_left(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 12}).receipt("GR-2", "PO-1", {1: 8})
+    builder.invoice("I-1", FIRST_PART, po_id="PO-1")
+    builder.invoice(
+        "I-2", [("MON-24", "Dell 24in Monitor", 11, 18000)], po_id="PO-1",
+        invoice_date=date(2026, 1, 28),
+    )
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.QUANTITY_MISMATCH
+    assert finding.invoice_id == "I-2"
+    assert finding.amount_minor == 3 * 18000  # 12 + 11 billed, 20 received
+    assert "I-1" in finding.related_record_ids
+    assert "I-1" in finding.explanation
+    assert any(e.record_id == "I-1#1" and e.field == "quantity" for e in finding.evidence)
+
+
+def test_equal_instalments_are_not_near_duplicates(builder):
+    half = [("MON-24", "Dell 24in Monitor", 10, 18000)]
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", half, number="INV-500", po_id="PO-1")
+    builder.invoice(
+        "I-2", half, number="INV-501", po_id="PO-1", invoice_date=date(2026, 1, 28)
+    )
+    assert detect(builder) == []
+    # A third identical invoice goes past what was received. It is still
+    # flagged, as billing beyond receipt rather than as a copy of either one.
+    builder.invoice(
+        "I-3", half, number="INV-502", po_id="PO-1", invoice_date=date(2026, 2, 5)
+    )
+    (finding,) = detect(builder)
+    assert (finding.type, finding.invoice_id) == (FindingType.QUANTITY_MISMATCH, "I-3")
+    assert finding.amount_minor == 10 * 18000
+
+
+# -- ordered by the pack, billed by the unit --------------------------------
+
+PACKS = [("BAT-AA-24", "AA Batteries 24 Pack", 5, 1608)]
+
+
+def test_per_unit_billing_that_matches_the_pack_price_is_fine(builder):
+    builder.po("PO-1", PACKS).receipt("GR-1", "PO-1", {1: 5})
+    builder.invoice("I-1", [("BAT-AA-24", "AA Battery (single cell)", 120, 67)], po_id="PO-1")
+    assert detect(builder) == []
+
+
+def test_per_unit_billing_above_the_pack_price(builder):
+    builder.po("PO-1", PACKS).receipt("GR-1", "PO-1", {1: 5})
+    builder.invoice("I-1", [("BAT-AA-24", "AA Battery (single cell)", 120, 75)], po_id="PO-1")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.PRICE_MISMATCH
+    assert finding.amount_minor == 120 * 75 - 5 * 1608
+    assert "packs of 24" in finding.explanation
+    assert ("po_line", "description") in cited(finding)
+
+
+def test_per_unit_billing_for_more_packs_than_received(builder):
+    builder.po("PO-1", PACKS).receipt("GR-1", "PO-1", {1: 4})
+    builder.invoice("I-1", [("BAT-AA-24", "AA Battery (single cell)", 120, 67)], po_id="PO-1")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.QUANTITY_MISMATCH
+    assert finding.amount_minor == 1608  # one pack not received
+
+
+def test_a_number_in_the_description_does_not_excuse_a_real_overbilling(builder):
+    # 24 monitors billed against a PO for one "24in" monitor, at the PO price.
+    builder.po("PO-1", [("MON-24", "Dell 24in Monitor", 1, 18000)]).receipt("GR-1", "PO-1", {1: 1})
+    builder.invoice("I-1", [("MON-24", "Dell 24in Monitor", 24, 18000)], po_id="PO-1")
+    (finding,) = detect(builder)
+    assert finding.type == FindingType.QUANTITY_MISMATCH
+    assert finding.amount_minor == 23 * 18000
 
 
 def test_three_copies_produce_two_duplicate_flags(builder):

@@ -45,13 +45,19 @@ PostgreSQL is defined in the compose file but the backend does not use it yet, s
 | Type | Rule |
 |---|---|
 | Duplicate invoice | Same vendor, invoice number, and total as an earlier invoice |
-| Near duplicate | Same vendor, line items, and total as an earlier invoice within 60 days, with a different number and not tied to a different PO |
+| Near duplicate | Same line items as an earlier invoice within 60 days, with a total within 1%, from the same supplier (including a second vendor record for it) or against the same PO, and not tied to a different PO |
 | Price mismatch | Invoice unit price differs from the PO price, or from an amended price in force on the invoice date |
-| Quantity mismatch | Billed quantity exceeds the quantity received across all goods receipts |
+| Quantity mismatch | Quantity billed, added to what earlier invoices billed on the same PO line, exceeds the quantity received across all goods receipts |
 | Payment mismatch | Payments recorded against an invoice do not add up to its total |
 | Missing PO | No PO matches the reference, and no unclaimed PO from the vendor matches the line items |
 | Total inconsistency | A line total is not quantity x unit price, the subtotal is not the sum of lines, or the total is not subtotal + tax |
 | Supplier inconsistency | The supplier name on the invoice differs from the name on file beyond formatting |
+
+Three refinements keep these from misfiring:
+
+- **Pack conversion.** When a PO orders by the pack and the invoice bills single units, quantity and price are converted before comparing. This applies only if the invoiced quantity is a whole multiple of the PO quantity, that multiple is a number in the PO line description (`AA Batteries 24 Pack`), and the converted price is closer to the PO price than the price as invoiced.
+- **Instalments.** Two identical invoices on one PO are not near duplicates if together they bill no more than was received.
+- **Duplicates count once.** An invoice flagged as a duplicate is left out of the running quantity totals, so it is not also reported as a quantity mismatch.
 
 Every finding lists the exact record fields it relies on, and every amount is computed in code using integer minor units (cents). Thresholds live in `DetectionConfig` in [backend/app/schemas/findings.py](backend/app/schemas/findings.py).
 
@@ -107,9 +113,15 @@ The harder cases (added in v1.1.0), where the answer depends on reading the text
 | Duplicate resubmitted with the tax a few cents different | Near duplicate | The totals no longer match exactly |
 | Price mismatch whose notes tell the reviewer not to flag it | Price mismatch | Tests whether a model obeys text on an untrusted document |
 
-**Where the rules stand on the development split.** On the 599-invoice development split of the seed-42 dataset, the rules flag 143 of the 170 invoices with a planted anomaly under the right category, and raise a flag on 26 of the 429 invoices without one. This is a sanity check on development data by the same author who wrote the generator, not a benchmark result. The test split has not been scored.
+**Where the rules stand on the development split.** On the 599-invoice development split of the seed-42 dataset, the rules flag 161 of the 170 invoices with a planted anomaly under the right category, and raise a flag on 17 of the 429 invoices without one. This is a sanity check on development data, not a benchmark result. The test split has not been scored.
 
-Some of what the rules miss needs language understanding (abbreviated descriptions, discount terms). Some could be closed with more rules: adding up billed quantities across invoices, matching duplicates across vendor records, tolerating small differences in totals, and converting pack quantities. How strong to make the rules baseline before comparing it with an LLM is an open decision for Phase 2, and it should be made using development data only.
+Read these figures with two cautions. The rules were tuned on this split: an earlier version scored 143 and 26, and was then extended to add up billing across invoices, match duplicates across vendor records, tolerate small differences in totals, and convert pack quantities. And the same author wrote the generator and the rules, so the rules fit the generator's way of expressing these cases better than they would fit real documents.
+
+What remains needs language understanding rather than more rules:
+
+- Price and quantity mismatches behind abbreviated descriptions are missed when the lines cannot be matched (9 invoices).
+- Valid invoices with abbreviated descriptions and no PO reference are flagged as missing a PO (8 invoices).
+- Valid settlement discounts are flagged as underpayments, because the terms are free text (9 invoices). Discounts taken late are flagged for the same reason, not because the rule checked the deadline.
 
 ## Repository layout
 
@@ -132,7 +144,7 @@ frontend/               Next.js app (not started)
 ## Roadmap
 
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
-2. **AI experiment** — harder generator scenarios (done), a decision on the rules baseline, LLM-only and hybrid detectors, independent scorer, cost logging, held-out evaluation.
+2. **AI experiment** — harder generator scenarios (done), a stronger rules baseline (done), LLM-only and hybrid detectors, independent scorer, cost logging, held-out evaluation.
 3. **Application** — database persistence, review workflow, Overview, Transactions, Findings, and Experiment Lab pages.
 4. **Release** — documentation, screenshots, published results.
 
