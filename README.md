@@ -6,7 +6,7 @@ ReconLens compares invoices, purchase orders, goods receipts, and payment record
 
 It is two things at once: a working reconciliation prototype, and a reproducible experiment comparing three detection pipelines (rules-only, LLM-only, and hybrid) on labeled synthetic data.
 
-> **Status:** Phase 1 of four. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types, with no LLM involved. The LLM and hybrid pipelines, the benchmark, the web UI, and database persistence are not built yet, so **there are no benchmark results to report**. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
+> **Status:** Phase 2 of four, in progress. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types, with no LLM involved. The labelled data generator and the scorer are in place. The LLM and hybrid pipelines, the web UI, and database persistence are not built yet, and the held-out test split has not been scored, so **there are no benchmark results to report**. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
 
 ## Limitations
 
@@ -113,7 +113,7 @@ The harder cases (added in v1.1.0), where the answer depends on reading the text
 | Duplicate resubmitted with the tax a few cents different | Near duplicate | The totals no longer match exactly |
 | Price mismatch whose notes tell the reviewer not to flag it | Price mismatch | Tests whether a model obeys text on an untrusted document |
 
-**Where the rules stand on the development split.** On the 599-invoice development split of the seed-42 dataset, the rules flag 161 of the 170 invoices with a planted anomaly under the right category, and raise a flag on 17 of the 429 invoices without one. This is a sanity check on development data, not a benchmark result. The test split has not been scored.
+**Where the rules stand on the development split.** On the 599-invoice development split of the seed-42 dataset, the rules flag 161 of the 170 invoices with a planted anomaly under the right category, and raise a flag on 17 of the 429 invoices without one. Scored as described under [Scoring](#scoring), that is precision 89.9% (95% CI 85.1% to 94.3%), recall 94.7% (90.9% to 97.7%), and a false-positive rate of 4.0% (2.2% to 5.9%). This is a check on development data, not a benchmark result. The test split has not been scored.
 
 Read these figures with two cautions. The rules were tuned on this split: an earlier version scored 143 and 26, and was then extended to add up billing across invoices, match duplicates across vendor records, tolerate small differences in totals, and convert pack quantities. And the same author wrote the generator and the rules, so the rules fit the generator's way of expressing these cases better than they would fit real documents.
 
@@ -123,6 +123,40 @@ What remains needs language understanding rather than more rules:
 - Valid invoices with abbreviated descriptions and no PO reference are flagged as missing a PO (8 invoices).
 - Valid settlement discounts are flagged as underpayments, because the terms are free text (9 invoices). Discounts taken late are flagged for the same reason, not because the rule checked the deadline.
 
+## Scoring
+
+```bash
+cd backend
+uv run python -m app.cli evaluate ../datasets/generated/v1/dev --out ../results/experiments
+```
+
+This runs a pipeline on a labelled dataset and scores it against `labels.csv`. Only the `rules` pipeline exists so far. Each run saves its raw predictions, the scorer's decision for every invoice, the metrics, and the metadata needed to repeat it. To score predictions produced elsewhere, use `score <dataset> <predictions.jsonl>`.
+
+The scorer is code, shares nothing with the detectors, and never asks a model whether a prediction is right. Its rules were fixed before any LLM pipeline was written:
+
+- **Unit.** A prediction is the pair (invoice, discrepancy type). Each invoice has at most one true pair.
+- **Repeats count once.** Several flags of one type on one invoice collapse to one pair, so repeating a flag cannot raise any metric.
+- **True positive.** A predicted pair that equals a true pair.
+- **False positive.** Any other predicted pair, including the wrong type on an invoice that does have an anomaly, and any flag on an invoice that is not in the dataset.
+- **False negative.** A true pair that was not predicted.
+
+Detection, amounts, and explanations are measured separately:
+
+| Metric | Definition |
+|---|---|
+| Precision, recall, F1 | From the counts above, with 95% bootstrap intervals over invoices |
+| False-positive rate | Share of invoices with no anomaly that received any flag |
+| Manual-review workload | Number of distinct invoices flagged |
+| Exposure identified | Labelled value of the true positives as a share of all labelled value, per currency. This measures detection, not arithmetic |
+| Amount accuracy | Among true positives whose label has an amount, the share where the predicted amount equals it exactly |
+| Grounding | Share of findings whose every citation points to a real record and field holding the cited value |
+| Evidence coverage | For true positives, the share of the label's expected evidence fields that were cited |
+| Time and cost | Measured per run. The rules pipeline makes no API calls, so its LLM cost is zero; local compute is not costed |
+
+Grounding checks that a citation is true, not that the reasoning built on it is sound. That part is not scored.
+
+**The held-out split.** `evaluate` and `score` refuse to touch a `test/` split unless `--final` is passed. It is meant to be scored once, after every pipeline's configuration is frozen.
+
 ## Repository layout
 
 ```text
@@ -131,6 +165,7 @@ backend/
     schemas/            Typed records, findings, detection settings
     services/           Money, normalization, CSV import, matching, reconcile
     detectors/rules.py  Pipeline A: deterministic rules
+    experiments/        Labels, evidence grounding, scorer, experiment runner
     cli.py              Command line entry point
     main.py             FastAPI app
   tests/
@@ -144,7 +179,7 @@ frontend/               Next.js app (not started)
 ## Roadmap
 
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
-2. **AI experiment** — harder generator scenarios (done), a stronger rules baseline (done), LLM-only and hybrid detectors, independent scorer, cost logging, held-out evaluation.
+2. **AI experiment** — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors, cost logging, held-out evaluation.
 3. **Application** — database persistence, review workflow, Overview, Transactions, Findings, and Experiment Lab pages.
 4. **Release** — documentation, screenshots, published results.
 
