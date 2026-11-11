@@ -146,11 +146,17 @@ Use `--pipeline llm` for the LLM-only pipeline, `--sample 40` to try a random su
 | Some invoice lines matched no PO line | It can add price or quantity findings against the linked PO |
 | Paid less than the total, and the invoice has free-text notes | It decides the payment-mismatch flag |
 
-The model proposes and code checks. A missing-PO flag stands unless the model names a purchase order that code confirms from numbers alone: same vendor and currency, ordered on or before the invoice date, the same number of lines, equal quantities, and unit prices within 25%. Price and quantity findings are accepted only when every PO record they cite belongs to that one purchase order.
+The model proposes and code checks. A missing-PO flag stands unless the model names a purchase order that code confirms from numbers alone: same vendor and currency, ordered on or before the invoice date, the same number of lines, equal quantities, and unit prices within 25%. Price and quantity findings are accepted only when every PO record they cite belongs to that one purchase order, and only when code, doing the arithmetic on the cited records, finds an amount overbilled. A claim the numbers do not bear out is dropped.
 
 Every other rule finding stands and the model cannot remove it. If a model call fails, the rules' findings for that invoice are kept.
 
-This policy is the second version. In the first, the model decided the missing-PO flag by itself, and on the development split it dropped the flag on 12 of 15 invoices that really had no PO.
+This policy is the third version, and each change was made after looking at errors on the development split:
+
+1. At first the model decided the missing-PO flag by itself. It dropped the flag on 12 of 15 invoices that really had no PO.
+2. The flag was then made to stand unless code verifies the PO the model names. That fixed the missing-PO losses, but the model still raised price and quantity flags the numbers did not support.
+3. Those flags are now checked by arithmetic. This version has only been re-scored against the model replies saved from the second run; it has not had a full run of its own.
+
+Because the policy was fitted to the development split, figures from that split will flatter it. Only the held-out split can say how well it holds up.
 
 **What the model is not trusted with.**
 

@@ -478,3 +478,39 @@ def test_line_citation_labelled_with_its_parent_type_is_repaired(overpriced):
     }
     assert found.amount_minor == 30000
     assert (review.citations_repaired, review.citations_invalid) == (2, 0)
+
+
+def test_model_claim_the_arithmetic_does_not_bear_out_is_dropped(builder):
+    # The line is worded so the rules cannot match it, but its price equals the PO's.
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 20})
+    builder.invoice("I-1", [("", "LCD screen 61cm", 20, 18000)], po_id="PO-1")
+    claims = [
+        finding(
+            "price_mismatch",
+            ("invoice_line", "I-1#1", "unit_price"),
+            ("po_line", "PO-1#1", "unit_price"),
+        ),
+        finding(
+            "quantity_mismatch",
+            ("invoice_line", "I-1#1", "quantity"),
+            ("receipt_line", "GR-1#1", "quantity_received"),
+        ),
+    ]
+    detector, _ = detector_for(builder.data, lambda s, u: {"findings": claims}, pipeline="hybrid")
+    run = run_hybrid(builder.data, detector)
+    assert run.findings == []
+    assert (run.model_findings_failed_arithmetic, run.model_findings_ignored) == (2, 2)
+
+
+def test_quantity_amount_can_be_worked_out_from_a_cited_receipt_line(builder):
+    builder.po("PO-1", MONITORS).receipt("GR-1", "PO-1", {1: 17})
+    builder.invoice("I-1", [("", "LCD screen 61cm", 20, 18000)], po_id="PO-1")
+    claim = finding(
+        "quantity_mismatch",
+        ("invoice_line", "I-1#1", "quantity"),
+        ("receipt_line", "GR-1#1", "quantity_received"),
+    )
+    detector, _ = detector_for(builder.data, lambda s, u: {"findings": [claim]}, pipeline="hybrid")
+    (found,) = run_hybrid(builder.data, detector).findings
+    assert found.type == FindingType.QUANTITY_MISMATCH
+    assert found.amount_minor == 3 * 18000

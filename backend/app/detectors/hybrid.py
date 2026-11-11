@@ -24,7 +24,9 @@ The model proposes and code checks. A missing-PO flag stands unless the model
 names a purchase order that code confirms: same vendor and currency, ordered
 on or before the invoice date, the same number of lines, equal quantities,
 and prices within a band. Price and quantity findings are accepted only when
-every PO record they cite belongs to the one purchase order in play.
+every PO record they cite belongs to the one purchase order in play, and only
+when code, doing the arithmetic on the cited records, finds an amount
+overbilled. A claim the numbers do not bear out is dropped.
 
 Every other rule finding stands and nothing the model says can remove it. If
 the model call fails, the rules' findings for that invoice are kept as they
@@ -55,6 +57,8 @@ class HybridRun:
     model_findings_ignored: int = 0
     po_links_verified: int = 0
     po_links_not_verified: int = 0
+    # Counted within model_findings_ignored.
+    model_findings_failed_arithmetic: int = 0
 
 
 def escalation_triggers(data: Dataset, matches: MatchResult) -> dict[str, list[str]]:
@@ -187,6 +191,11 @@ def run_hybrid(
             if keep and finding.type in PRICE_AND_QUANTITY:
                 # Only against the purchase order in play, never some other one.
                 keep = _cited_po_ids(finding, data) == {po_in_play}
+                if keep and finding.amount_minor is None:
+                    # The model says the price or quantity is over, but the records
+                    # it cites show no overbilling when code does the arithmetic.
+                    keep = False
+                    run.model_findings_failed_arithmetic += 1
             if keep:
                 run.findings.append(finding)
             else:

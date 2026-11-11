@@ -162,6 +162,9 @@ def run_experiment(
             llm_block["po_links_not_verified"] = hybrid.po_links_not_verified
             llm_block["rule_findings_replaced_by_model"] = hybrid.rule_findings_replaced
             llm_block["model_findings_outside_policy_ignored"] = hybrid.model_findings_ignored
+            llm_block["model_findings_failed_arithmetic"] = (
+                hybrid.model_findings_failed_arithmetic
+            )
         llm_block["failed_invoice_ids"] = [r.invoice_id for r in reviews if r.status == "failed"]
 
     predictions = [f for f in predictions if f.invoice_id in scored_ids]

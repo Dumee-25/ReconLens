@@ -439,6 +439,20 @@ def compute_amount(
             po_line = next(
                 (ln for ln in data.po_lines.get(parent, []) if ln.line_no == int(number)), None
             )
+    if kind == FindingType.QUANTITY_MISMATCH and line is not None and po_line is None:
+        # A goods receipt line identifies its PO line just as well.
+        for item in evidence:
+            receipt_id, _, number = item.record_id.rpartition("#")
+            receipt = data.goods_receipts.get(receipt_id)
+            if item.record_type == "receipt_line" and receipt and number.isdigit():
+                po_line = next(
+                    (
+                        ln for ln in data.po_lines.get(receipt.po_id, [])
+                        if ln.line_no == int(number)
+                    ),
+                    None,
+                )
+                break
     if line is None or po_line is None:
         return None
     if kind == FindingType.PRICE_MISMATCH:

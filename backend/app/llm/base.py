@@ -32,7 +32,8 @@ class LLMConfig(BaseModel):
     temperature: float = 0.0
     seed: int = 0
     context_tokens: int = 8192
-    max_output_tokens: int = 700
+    # 700 was too tight: one development invoice with many lines was cut off.
+    max_output_tokens: int = 1500
     timeout_seconds: float = 300.0
     # Budget controls.
     max_retries: int = 1
