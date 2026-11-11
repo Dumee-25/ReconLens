@@ -139,14 +139,18 @@ Use `--pipeline llm` for the LLM-only pipeline, `--sample 40` to try a random su
 
 **Pipeline C, hybrid.** The rules run on everything. An invoice goes to the model only when the rules' own matching state shows they lacked what they needed:
 
-| Trigger | The model decides | The model may add |
-|---|---|---|
-| No PO could be linked | Missing PO | Price, quantity |
-| The PO link was inferred from line items | | Price, quantity |
-| Some invoice lines matched no PO line | | Price, quantity |
-| Paid less than the total, and the invoice has free-text notes | Payment mismatch | |
+| Trigger | What the model's answer can change |
+|---|---|
+| No PO could be linked | It names the PO. If code verifies it, the missing-PO flag is dropped and price or quantity findings against that PO are added |
+| The PO link was inferred from line items | It can add price or quantity findings against the linked PO |
+| Some invoice lines matched no PO line | It can add price or quantity findings against the linked PO |
+| Paid less than the total, and the invoice has free-text notes | It decides the payment-mismatch flag |
+
+The model proposes and code checks. A missing-PO flag stands unless the model names a purchase order that code confirms from numbers alone: same vendor and currency, ordered on or before the invoice date, the same number of lines, equal quantities, and unit prices within 25%. Price and quantity findings are accepted only when every PO record they cite belongs to that one purchase order.
 
 Every other rule finding stands and the model cannot remove it. If a model call fails, the rules' findings for that invoice are kept.
+
+This policy is the second version. In the first, the model decided the missing-PO flag by itself, and on the development split it dropped the flag on 12 of 15 invoices that really had no PO.
 
 **What the model is not trusted with.**
 

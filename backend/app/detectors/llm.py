@@ -39,7 +39,7 @@ from app.schemas.findings import (
 from app.schemas.records import Dataset, Invoice
 from app.services.money import extend, format_money
 
-PROMPT_VERSION = "1"
+PROMPT_VERSION = "2"
 
 SYSTEM_PROMPT = """\
 You review one supplier invoice for a finance team and report discrepancies for a human to check.
@@ -92,6 +92,8 @@ Rules:
   field. Use only ids that appear in the JSON. An id containing "#" is a line: its record_type is
   invoice_line, po_line or receipt_line. Do not state amounts; they are computed separately.
 - Keep each reason to one or two sentences.
+- Also return matched_po_id: the id of the one purchase order in the JSON that this invoice
+  bills, judged by its items and quantities. Return "" if none of them matches.
 """
 
 RECORD_TYPES = sorted(FIELDS)
@@ -102,6 +104,7 @@ _LINE_TYPE_OF = {
 OUTPUT_SCHEMA: dict = {
     "type": "object",
     "properties": {
+        "matched_po_id": {"type": "string"},
         "findings": {
             "type": "array",
             "items": {
@@ -124,9 +127,9 @@ OUTPUT_SCHEMA: dict = {
                 },
                 "required": ["type", "reason", "evidence"],
             },
-        }
+        },
     },
-    "required": ["findings"],
+    "required": ["matched_po_id", "findings"],
 }
 
 
@@ -144,6 +147,7 @@ class ProposedFinding(BaseModel):
 
 class ModelOutput(BaseModel):
     findings: list[ProposedFinding]
+    matched_po_id: str = ""
 
 
 class InvoiceReview(BaseModel):
@@ -160,6 +164,9 @@ class InvoiceReview(BaseModel):
     output_tokens: int = 0
     seconds: float = 0.0
     records_shown: dict[str, list[str]] = {}
+    # The purchase order the model says this invoice bills. A claim, not a fact:
+    # nothing acts on it until code has checked it against the records.
+    matched_po_id: str | None = None
     findings_proposed: int = 0
     findings_accepted: int = 0
     rejections: list[str] = []
@@ -337,6 +344,8 @@ class LLMDetector:
         if output is None:
             return [], review
         review.status = "ok"
+        named = output.matched_po_id.strip()
+        review.matched_po_id = named if named.lower() not in ("", "none", "null") else None
         review.findings_proposed = len(output.findings)
 
         findings: list[Finding] = []

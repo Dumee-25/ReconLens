@@ -10,17 +10,24 @@ the rules' own state shows they lacked what they needed:
                                   carries free-text notes that may state terms
 
 None of these look at whether a finding is right; they are facts about the
-matching step. For an escalated invoice the model's verdict is used only for
-the finding types that trigger put in doubt. Every other rule finding stands,
-and nothing the model says can remove it:
+matching step. What the model's answer may change is narrow:
 
-    trigger                        model decides           model may add
-    no_po_link                     missing_po              price, quantity
-    inferred_po_link               -                       price, quantity
-    unmatched_lines                -                       price, quantity
-    payment_shortfall_with_notes   payment_mismatch        -
+    trigger                        what the model can do
+    no_po_link                     name the PO. If code verifies it, the
+                                   missing-PO flag is dropped, and price or
+                                   quantity findings against that PO are added
+    inferred_po_link               add price or quantity findings against the
+    unmatched_lines                PO the rules linked
+    payment_shortfall_with_notes   decide the payment-mismatch flag
 
-If the model call fails, the rules' findings for that invoice are kept as they
+The model proposes and code checks. A missing-PO flag stands unless the model
+names a purchase order that code confirms: same vendor and currency, ordered
+on or before the invoice date, the same number of lines, equal quantities,
+and prices within a band. Price and quantity findings are accepted only when
+every PO record they cite belongs to the one purchase order in play.
+
+Every other rule finding stands and nothing the model says can remove it. If
+the model call fails, the rules' findings for that invoice are kept as they
 were and the failure is recorded.
 """
 
@@ -32,18 +39,11 @@ from dataclasses import dataclass, field
 from app.detectors import rules
 from app.detectors.llm import InvoiceReview, LLMDetector, LLMRun
 from app.schemas.findings import DetectionConfig, Finding, FindingType
-from app.schemas.records import Dataset
+from app.schemas.records import Dataset, Invoice
 from app.services.matching import MatchResult, match_records
 
 PRICE_AND_QUANTITY = {FindingType.PRICE_MISMATCH, FindingType.QUANTITY_MISMATCH}
-
-# trigger -> (types the model decides, types the model may add to)
-POLICY: dict[str, tuple[set[FindingType], set[FindingType]]] = {
-    "no_po_link": ({FindingType.MISSING_PO}, PRICE_AND_QUANTITY),
-    "inferred_po_link": (set(), PRICE_AND_QUANTITY),
-    "unmatched_lines": (set(), PRICE_AND_QUANTITY),
-    "payment_shortfall_with_notes": ({FindingType.PAYMENT_MISMATCH}, set()),
-}
+PO_TRIGGERS = {"no_po_link", "inferred_po_link", "unmatched_lines"}
 
 
 @dataclass
@@ -53,6 +53,8 @@ class HybridRun:
     escalations: dict[str, list[str]] = field(default_factory=dict)
     rule_findings_replaced: int = 0
     model_findings_ignored: int = 0
+    po_links_verified: int = 0
+    po_links_not_verified: int = 0
 
 
 def escalation_triggers(data: Dataset, matches: MatchResult) -> dict[str, list[str]]:
@@ -77,6 +79,57 @@ def escalation_triggers(data: Dataset, matches: MatchResult) -> dict[str, list[s
     return escalations
 
 
+def po_matches_invoice(
+    data: Dataset, invoice: Invoice, po_id: str, config: DetectionConfig
+) -> bool:
+    """Check a model's claim that ``po_id`` is the order this invoice bills.
+
+    Uses numbers only, so it holds whatever the descriptions say: the same
+    count of lines, and, pairing lines by quantity, equal quantities with unit
+    prices inside the configured band.
+    """
+    po = data.purchase_orders.get(po_id)
+    if (
+        po is None
+        or po.vendor_id != invoice.vendor_id
+        or po.currency != invoice.currency
+        or po.order_date > invoice.invoice_date
+    ):
+        return False
+    invoice_lines = sorted(
+        data.invoice_lines.get(invoice.invoice_id, []),
+        key=lambda ln: (ln.quantity, ln.unit_price_minor),
+    )
+    po_lines = sorted(
+        data.po_lines.get(po_id, []), key=lambda ln: (ln.quantity, ln.unit_price_minor)
+    )
+    if not invoice_lines or len(invoice_lines) != len(po_lines):
+        return False
+    band = config.po_verification_price_band_pct
+    return all(
+        billed.quantity == ordered.quantity
+        and abs(billed.unit_price_minor - ordered.unit_price_minor) * 100
+        <= band * ordered.unit_price_minor
+        for billed, ordered in zip(invoice_lines, po_lines, strict=True)
+    )
+
+
+def _cited_po_ids(finding: Finding, data: Dataset) -> set[str]:
+    """Every purchase order a finding's evidence points into."""
+    amendments = {a.amendment_id: a.po_id for group in data.po_amendments.values() for a in group}
+    cited: set[str] = set()
+    for item in finding.evidence:
+        parent = item.record_id.rsplit("#", 1)[0]
+        if item.record_type == "po_line" or item.record_type == "purchase_order":
+            cited.add(parent)
+        elif item.record_type in ("receipt_line", "goods_receipt"):
+            receipt = data.goods_receipts.get(parent)
+            cited.add(receipt.po_id if receipt else "?")
+        elif item.record_type == "po_amendment":
+            cited.add(amendments.get(item.record_id, "?"))
+    return cited
+
+
 def run_hybrid(
     data: Dataset,
     detector: LLMDetector,
@@ -98,34 +151,50 @@ def run_hybrid(
     for finding in llm_run.findings:
         model_findings[finding.invoice_id].append(finding)
 
-    merged: list[Finding] = []
-    replaced = ignored = 0
-    decided_by_model: dict[str, set[FindingType]] = {}
+    run = HybridRun(findings=[], llm=llm_run, escalations=escalations)
+    # Per invoice, the rule finding types the model's answer replaces.
+    replaced_types: dict[str, set[FindingType]] = {}
     for invoice_id, triggers in escalations.items():
-        if reviews[invoice_id].status != "ok":
+        review = reviews[invoice_id]
+        if review.status != "ok":
             continue  # model unavailable: the rules' findings stand
-        decides: set[FindingType] = set()
-        may_add: set[FindingType] = set()
-        for trigger in triggers:
-            decides |= POLICY[trigger][0]
-            may_add |= POLICY[trigger][1]
-        decided_by_model[invoice_id] = decides
-        for finding in model_findings[invoice_id]:
-            if finding.type in decides | may_add:
-                merged.append(finding)
+        replaces: set[FindingType] = set()
+        accepts: set[FindingType] = set()
+        po_in_play = matches.invoices[invoice_id].po_id
+
+        if "no_po_link" in triggers:
+            named = review.matched_po_id
+            shown = review.records_shown.get("purchase_order", [])
+            if (
+                named
+                and named in shown
+                and po_matches_invoice(data, data.invoices[invoice_id], named, config)
+            ):
+                run.po_links_verified += 1
+                po_in_play = named
+                replaces.add(FindingType.MISSING_PO)
             else:
-                ignored += 1
+                run.po_links_not_verified += 1
+        if "payment_shortfall_with_notes" in triggers:
+            replaces.add(FindingType.PAYMENT_MISMATCH)
+            accepts.add(FindingType.PAYMENT_MISMATCH)
+        if po_in_play is not None and PO_TRIGGERS & set(triggers):
+            accepts |= PRICE_AND_QUANTITY
+
+        replaced_types[invoice_id] = replaces
+        for finding in model_findings[invoice_id]:
+            keep = finding.type in accepts
+            if keep and finding.type in PRICE_AND_QUANTITY:
+                # Only against the purchase order in play, never some other one.
+                keep = _cited_po_ids(finding, data) == {po_in_play}
+            if keep:
+                run.findings.append(finding)
+            else:
+                run.model_findings_ignored += 1
 
     for finding in rule_findings:
-        if finding.type in decided_by_model.get(finding.invoice_id, set()):
-            replaced += 1
+        if finding.type in replaced_types.get(finding.invoice_id, set()):
+            run.rule_findings_replaced += 1
             continue
-        merged.append(finding.model_copy(update={"pipeline": "hybrid"}))
-
-    return HybridRun(
-        findings=merged,
-        llm=llm_run,
-        escalations=escalations,
-        rule_findings_replaced=replaced,
-        model_findings_ignored=ignored,
-    )
+        run.findings.append(finding.model_copy(update={"pipeline": "hybrid"}))
+    return run

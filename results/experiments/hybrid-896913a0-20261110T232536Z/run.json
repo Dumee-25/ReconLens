@@ -1,0 +1,94 @@
+{
+  "config": {
+    "description_match_threshold": 0.6,
+    "fuzzy_po_min_score": 0.99,
+    "near_duplicate_total_tolerance_pct": 1.0,
+    "near_duplicate_window_days": 60,
+    "payment_tolerance_minor": 0,
+    "po_verification_price_band_pct": 25.0,
+    "price_tolerance_minor": 0,
+    "severity_high_minor": 100000,
+    "severity_medium_minor": 10000,
+    "vendor_alias_similarity_threshold": 0.9,
+    "vendor_similarity_threshold": 0.8
+  },
+  "cost_note": "Local inference: no API fees. Hardware and electricity are not costed. Token counts are recorded so the cost on a paid API can be estimated.",
+  "cost_usd": 0.0,
+  "cost_usd_per_1000_invoices": 0.0,
+  "dataset": {
+    "checksum": "896913a0ebcba51b36d3d02fba3424661800a743868fa76d773da51422c87c4f",
+    "generator": {
+      "generator_version": "1.1.0",
+      "invoices": 1000,
+      "seed": 42
+    },
+    "held_out_split": false,
+    "import_issues": 0,
+    "invoices_scored": 599,
+    "path": "..\\datasets\\generated\\v1\\dev",
+    "record_counts": {
+      "goods_receipts": 576,
+      "invoice_lines": 1533,
+      "invoices": 599,
+      "payments": 527,
+      "po_amendments": 15,
+      "po_lines": 1399,
+      "purchase_orders": 546,
+      "receipt_lines": 1482,
+      "vendors": 46
+    },
+    "sample": null
+  },
+  "llm": {
+    "citation_validity_rate": 0.9966777408637874,
+    "citations_invalid": 1,
+    "citations_proposed": 301,
+    "citations_repaired": 3,
+    "escalated_invoices": 73,
+    "escalations_by_trigger": {
+      "inferred_po_link": 13,
+      "no_po_link": 24,
+      "payment_shortfall_with_notes": 16,
+      "unmatched_lines": 20
+    },
+    "failed_invoice_ids": [
+      "I-000581"
+    ],
+    "findings_accepted": 132,
+    "findings_proposed": 132,
+    "findings_rejected": 0,
+    "input_tokens": 243511,
+    "invoices_failed": 1,
+    "invoices_reviewed": 72,
+    "invoices_skipped_for_budget": 0,
+    "model": "qwen3:8b",
+    "model_calls": 74,
+    "model_findings_outside_policy_ignored": 93,
+    "model_seconds": 2026.46,
+    "output_tokens": 22113,
+    "po_links_named_and_verified": 9,
+    "po_links_not_verified": 15,
+    "prompt_fingerprint": "78649e41baa1",
+    "prompt_version": "2",
+    "provider": "ollama",
+    "replies_from_cache": 0,
+    "rule_findings_replaced_by_model": 25,
+    "settings": {
+      "base_url": "http://localhost:11434",
+      "context_tokens": 8192,
+      "max_calls": null,
+      "max_output_tokens": 700,
+      "max_retries": 1,
+      "model": "qwen3:8b",
+      "provider": "ollama",
+      "seed": 0,
+      "temperature": 0.0,
+      "timeout_seconds": 300.0
+    }
+  },
+  "ms_per_invoice": 3593.0222,
+  "pipeline": "hybrid",
+  "scorer_version": "1.0.0",
+  "seconds": 2152.2203,
+  "started_at": "2026-11-10T23:25:36.576369+00:00"
+}

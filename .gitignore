@@ -42,3 +42,6 @@ datasets/generated/
 
 # Saved reconciliation runs from local use
 results/runs/
+
+# Cached model replies (reproducible by rerunning)
+results/experiments/_cache/

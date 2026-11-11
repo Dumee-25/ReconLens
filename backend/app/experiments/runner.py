@@ -158,6 +158,8 @@ def run_experiment(
             llm_block["escalations_by_trigger"] = dict(
                 sorted(Counter(t for ts in hybrid.escalations.values() for t in ts).items())
             )
+            llm_block["po_links_named_and_verified"] = hybrid.po_links_verified
+            llm_block["po_links_not_verified"] = hybrid.po_links_not_verified
             llm_block["rule_findings_replaced_by_model"] = hybrid.rule_findings_replaced
             llm_block["model_findings_outside_policy_ignored"] = hybrid.model_findings_ignored
         llm_block["failed_invoice_ids"] = [r.invoice_id for r in reviews if r.status == "failed"]

@@ -295,18 +295,25 @@ def respond_by_invoice(replies: dict[str, dict]):
 def test_hybrid_keeps_rule_findings_and_adds_what_the_model_finds(mixed):
     replies = {
         "I-blind": {
+            "matched_po_id": "PO-blind",
             "findings": [
                 finding(
                     "price_mismatch",
                     ("invoice_line", "I-blind#1", "unit_price"),
                     ("po_line", "PO-blind#1", "unit_price"),
                 ),
-                # Outside what an unmatched-lines escalation lets the model decide.
+                # Against a purchase order other than the one the rules linked.
+                finding(
+                    "quantity_mismatch",
+                    ("invoice_line", "I-blind#1", "quantity"),
+                    ("po_line", "PO-sure#1", "quantity"),
+                ),
+                # Not a type an unmatched-lines escalation lets the model add.
                 finding("supplier_inconsistency", ("invoice", "I-blind", "vendor_name")),
-            ]
+            ],
         },
-        # The model confirms there is no PO.
-        "I-nopo": {"findings": [finding("missing_po", ("invoice", "I-nopo", "po_id"))]},
+        # The model reports nothing and names no PO: the rules' flag must stand.
+        "I-nopo": NOTHING,
     }
     detector, client = detector_for(mixed, respond_by_invoice(replies), pipeline="hybrid")
     run = run_hybrid(mixed, detector)
@@ -316,23 +323,99 @@ def test_hybrid_keeps_rule_findings_and_adds_what_the_model_finds(mixed):
     assert found == {
         ("I-sure", FindingType.PRICE_MISMATCH, "rule"),
         ("I-blind", FindingType.PRICE_MISMATCH, "llm"),
-        ("I-nopo", FindingType.MISSING_PO, "llm"),
+        ("I-nopo", FindingType.MISSING_PO, "rule"),
     }
     assert all(f.pipeline == "hybrid" for f in run.findings)
-    assert run.model_findings_ignored == 1
-    assert run.rule_findings_replaced == 1  # the rules' own missing_po on I-nopo
+    assert run.model_findings_ignored == 2
+    assert run.rule_findings_replaced == 0
+    assert (run.po_links_verified, run.po_links_not_verified) == (0, 1)
     blind = next(f for f in run.findings if f.invoice_id == "I-blind")
     assert blind.amount_minor == 30000
 
 
-def test_model_can_clear_a_missing_po_but_cannot_remove_other_rule_findings(mixed, builder):
+WORDED_DIFFERENTLY = [("", "LCD screen 61cm", 20, 18000)]
+
+
+@pytest.fixture
+def unreferenced(builder):
+    """An invoice with no PO reference whose wording hides the PO from the rules."""
+    builder.vendor("V2", "Other Vendor Inc")
+    builder.po("PO-real", MONITORS).receipt("GR-real", "PO-real", {1: 20})
+    builder.po("PO-other", [("KBD-1", "Wireless Keyboard", 5, 4500)])
+    builder.po("PO-foreign", MONITORS, vendor_id="V2")
+    builder.invoice("I-1", WORDED_DIFFERENTLY)
+    return builder.data
+
+
+def missing_po_flags(run) -> list[str]:
+    return [f.detection_method for f in run.findings if f.type == FindingType.MISSING_PO]
+
+
+def test_missing_po_is_cleared_only_when_code_verifies_the_named_po(unreferenced):
+    def run_with(reply):
+        detector, _ = detector_for(unreferenced, lambda s, u: reply, pipeline="hybrid")
+        return run_hybrid(unreferenced, detector)
+
+    verified = run_with({"matched_po_id": "PO-real", "findings": []})
+    assert missing_po_flags(verified) == []
+    assert (verified.po_links_verified, verified.rule_findings_replaced) == (1, 1)
+
+    # Each of these claims fails the check, so the rules' flag stands.
+    for claim in ("", "PO-other", "PO-foreign", "PO-does-not-exist"):
+        run = run_with({"matched_po_id": claim, "findings": []})
+        assert missing_po_flags(run) == ["rule"], claim
+        assert (run.po_links_verified, run.po_links_not_verified) == (0, 1)
+
+
+def test_price_findings_need_a_verified_po(unreferenced, builder):
+    overpriced = finding(
+        "price_mismatch",
+        ("invoice_line", "I-1#1", "unit_price"),
+        ("po_line", "PO-real#1", "unit_price"),
+    )
+    data = builder.data
+    line = data.invoice_lines["I-1"][0]
+    data.invoice_lines["I-1"] = [line.model_copy(update={"unit_price_minor": 19500})]
+
+    detector, _ = detector_for(
+        data, lambda s, u: {"matched_po_id": "PO-real", "findings": [overpriced]}, pipeline="hybrid"
+    )
+    kinds = {f.type for f in run_hybrid(data, detector).findings}
+    assert FindingType.PRICE_MISMATCH in kinds and FindingType.MISSING_PO not in kinds
+
+    # Same finding, but the model named no PO: nothing to hold the price against.
+    detector, _ = detector_for(
+        data, lambda s, u: {"matched_po_id": "", "findings": [overpriced]}, pipeline="hybrid"
+    )
+    run = run_hybrid(data, detector)
+    assert {f.type for f in run.findings} >= {FindingType.MISSING_PO}
+    assert FindingType.PRICE_MISMATCH not in {f.type for f in run.findings}
+    assert run.model_findings_ignored == 1
+
+
+def test_po_verification_checks_quantities_and_prices(unreferenced, builder):
+    from app.detectors.hybrid import po_matches_invoice
+    from app.schemas.findings import DetectionConfig
+
+    data, config = builder.data, DetectionConfig()
+    invoice = data.invoices["I-1"]
+    assert po_matches_invoice(data, invoice, "PO-real", config)
+    line = data.invoice_lines["I-1"][0]
+    for change in ({"quantity": line.quantity + 1}, {"unit_price_minor": 30000}):
+        data.invoice_lines["I-1"] = [line.model_copy(update=change)]
+        assert not po_matches_invoice(data, invoice, "PO-real", config)
+    data.invoice_lines["I-1"] = [line, line.model_copy(update={"line_no": 2})]
+    assert not po_matches_invoice(data, invoice, "PO-real", config)  # one line too many
+
+
+def test_model_cannot_remove_other_rule_findings(mixed, builder):
     # I-nopo also has a total that does not add up: a rule finding the model cannot touch.
     data = builder.data
     data.invoices["I-nopo"] = data.invoices["I-nopo"].model_copy(update={"total_minor": 99})
     detector, _ = detector_for(data, lambda s, u: NOTHING, pipeline="hybrid")
     run = run_hybrid(data, detector)
     kinds = {(f.invoice_id, f.type) for f in run.findings}
-    assert ("I-nopo", FindingType.MISSING_PO) not in kinds  # the model said nothing: cleared
+    assert ("I-nopo", FindingType.MISSING_PO) in kinds
     assert ("I-nopo", FindingType.TOTAL_INCONSISTENCY) in kinds
     assert ("I-sure", FindingType.PRICE_MISMATCH) in kinds  # never sent to the model
 

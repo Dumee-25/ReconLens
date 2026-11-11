@@ -97,6 +97,9 @@ class DetectionConfig(BaseModel):
     # Resubmissions often differ by a few cents of tax or rounding.
     near_duplicate_total_tolerance_pct: float = 1.0
     vendor_alias_similarity_threshold: float = 0.9
+    # When a model names the PO for an invoice with no usable reference, code
+    # accepts it only if quantities match and prices are within this band.
+    po_verification_price_band_pct: float = 25.0
     description_match_threshold: float = 0.6
     vendor_similarity_threshold: float = 0.8
     fuzzy_po_min_score: float = 0.99
