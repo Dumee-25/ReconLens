@@ -32,7 +32,10 @@ These were run once on the **test split** (`"held_out_split": true`) with the co
 | `hybrid-69e0162d-20261111T055502Z` | Hybrid, model seed 0. |
 | `hybrid-69e0162d-20261111T060042Z` | Hybrid, model seed 1. |
 | `hybrid-69e0162d-20261111T072257Z` | Hybrid, model seed 2. This run was interrupted twice and resumed from the reply cache, so its run time is not representative. |
+| `llm-69e0162d-20261111T190243Z` | LLM-only, model seed 0. |
+| `llm-69e0162d-20261111T204312Z` | LLM-only, model seed 1. |
+| `llm-69e0162d-20261111T222034Z` | LLM-only, model seed 2. |
 
-The three hybrid runs gave identical findings. The LLM-only pipeline has not been scored on the test split yet.
+The three hybrid runs gave identical findings. The LLM-only runs with seeds 1 and 2 were identical to each other and differed from seed 0 on 7 invoices. Of the hybrid runs, only `hybrid-69e0162d-20261111T060042Z` made nearly all its calls fresh; the other two resumed from cached replies, so their run times are not representative.
 
 All model runs used `qwen3:8b` through Ollama on a laptop GPU. All data is synthetic.

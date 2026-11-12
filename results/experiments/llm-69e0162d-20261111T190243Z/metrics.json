@@ -1,0 +1,362 @@
+{
+  "scorer_version": "1.0.0",
+  "invoices": 401,
+  "anomalous_invoices": 114,
+  "valid_invoices": 287,
+  "predictions": 324,
+  "predicted_pairs": 288,
+  "repeated_flags_collapsed": 36,
+  "predictions_on_unknown_invoices": 0,
+  "true_positives": 45,
+  "false_positives": 243,
+  "false_negatives": 69,
+  "precision": {
+    "value": 0.15625,
+    "ci95_low": 0.11870503597122302,
+    "ci95_high": 0.20064724919093851
+  },
+  "recall": {
+    "value": 0.39473684210526316,
+    "ci95_low": 0.30701754385964913,
+    "ci95_high": 0.4791666666666667
+  },
+  "f1": {
+    "value": 0.22388059701492538,
+    "ci95_low": 0.1725067385444744,
+    "ci95_high": 0.27700831024930744
+  },
+  "false_positive_rate": {
+    "value": 0.3519163763066202,
+    "ci95_low": 0.299625468164794,
+    "ci95_high": 0.40468227424749165
+  },
+  "invoice_level_recall": 0.5614035087719298,
+  "invoice_level_precision": 0.3878787878787879,
+  "manual_review_invoices": 165,
+  "manual_review_share": 0.4114713216957606,
+  "exposure": {
+    "USD": {
+      "labelled_minor": 26786956,
+      "identified_minor": 6348935,
+      "rate": 0.23701591924069312
+    }
+  },
+  "amounts_scored": 41,
+  "amounts_exact": 35,
+  "amount_accuracy": 0.8536585365853658,
+  "grounding_checked": true,
+  "grounded_findings": 324,
+  "grounding_rate": 1.0,
+  "grounding_problems": [],
+  "evidence_coverage": 0.8859259259259259,
+  "by_category": {
+    "duplicate_invoice": {
+      "true_positives": 5,
+      "false_positives": 28,
+      "false_negatives": 0,
+      "precision": 0.15151515151515152,
+      "recall": 1.0,
+      "f1": 0.2631578947368421
+    },
+    "near_duplicate": {
+      "true_positives": 1,
+      "false_positives": 1,
+      "false_negatives": 12,
+      "precision": 0.5,
+      "recall": 0.07692307692307693,
+      "f1": 0.13333333333333336
+    },
+    "price_mismatch": {
+      "true_positives": 19,
+      "false_positives": 28,
+      "false_negatives": 13,
+      "precision": 0.40425531914893614,
+      "recall": 0.59375,
+      "f1": 0.48101265822784806
+    },
+    "quantity_mismatch": {
+      "true_positives": 8,
+      "false_positives": 54,
+      "false_negatives": 12,
+      "precision": 0.12903225806451613,
+      "recall": 0.4,
+      "f1": 0.1951219512195122
+    },
+    "payment_mismatch": {
+      "true_positives": 6,
+      "false_positives": 26,
+      "false_negatives": 10,
+      "precision": 0.1875,
+      "recall": 0.375,
+      "f1": 0.25
+    },
+    "missing_po": {
+      "true_positives": 0,
+      "false_positives": 1,
+      "false_negatives": 10,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": null
+    },
+    "total_inconsistency": {
+      "true_positives": 2,
+      "false_positives": 84,
+      "false_negatives": 8,
+      "precision": 0.023255813953488372,
+      "recall": 0.2,
+      "f1": 0.041666666666666664
+    },
+    "supplier_inconsistency": {
+      "true_positives": 4,
+      "false_positives": 21,
+      "false_negatives": 4,
+      "precision": 0.16,
+      "recall": 0.5,
+      "f1": 0.24242424242424243
+    }
+  },
+  "by_scenario": {
+    "clean": {
+      "invoices": 153,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 20
+    },
+    "contract_amendment": {
+      "invoices": 8,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 7
+    },
+    "cumulative_overbilling": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 3,
+      "wrongly_flagged": null
+    },
+    "cumulative_overbilling_original": {
+      "invoices": 4,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 3
+    },
+    "description_abbreviated": {
+      "invoices": 6,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 0
+    },
+    "description_variant": {
+      "invoices": 12,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 4
+    },
+    "discount_taken_late": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 2,
+      "wrongly_flagged": null
+    },
+    "duplicate_across_vendor_records": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 0,
+      "wrongly_flagged": null
+    },
+    "duplicate_across_vendor_records_original": {
+      "invoices": 4,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 3
+    },
+    "duplicate_invoice": {
+      "invoices": 5,
+      "has_anomaly": true,
+      "caught": 5,
+      "wrongly_flagged": null
+    },
+    "duplicate_invoice_original": {
+      "invoices": 5,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 5
+    },
+    "early_payment_discount": {
+      "invoices": 6,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 3
+    },
+    "missing_po": {
+      "invoices": 10,
+      "has_anomaly": true,
+      "caught": 0,
+      "wrongly_flagged": null
+    },
+    "near_duplicate": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 0,
+      "wrongly_flagged": null
+    },
+    "near_duplicate_amount_changed": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 1,
+      "wrongly_flagged": null
+    },
+    "near_duplicate_amount_changed_original": {
+      "invoices": 4,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 3
+    },
+    "near_duplicate_no_po_ref": {
+      "invoices": 1,
+      "has_anomaly": true,
+      "caught": 0,
+      "wrongly_flagged": null
+    },
+    "near_duplicate_no_po_ref_original": {
+      "invoices": 1,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 1
+    },
+    "near_duplicate_original": {
+      "invoices": 4,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 3
+    },
+    "partial_billing": {
+      "invoices": 8,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 8
+    },
+    "partial_payments": {
+      "invoices": 12,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 2
+    },
+    "payment_overpaid": {
+      "invoices": 8,
+      "has_anomaly": true,
+      "caught": 4,
+      "wrongly_flagged": null
+    },
+    "payment_underpaid": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 0,
+      "wrongly_flagged": null
+    },
+    "po_omitted_abbreviated": {
+      "invoices": 6,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 5
+    },
+    "po_reference_format_variant": {
+      "invoices": 8,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 2
+    },
+    "po_reference_omitted": {
+      "invoices": 8,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 8
+    },
+    "price_before_amendment": {
+      "invoices": 2,
+      "has_anomaly": true,
+      "caught": 2,
+      "wrongly_flagged": null
+    },
+    "price_mismatch": {
+      "invoices": 12,
+      "has_anomaly": true,
+      "caught": 7,
+      "wrongly_flagged": null
+    },
+    "price_mismatch_abbreviated": {
+      "invoices": 6,
+      "has_anomaly": true,
+      "caught": 4,
+      "wrongly_flagged": null
+    },
+    "price_mismatch_no_sku": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 3,
+      "wrongly_flagged": null
+    },
+    "price_mismatch_with_instruction_text": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 2,
+      "wrongly_flagged": null
+    },
+    "quantity_mismatch": {
+      "invoices": 12,
+      "has_anomaly": true,
+      "caught": 3,
+      "wrongly_flagged": null
+    },
+    "quantity_mismatch_abbreviated": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 2,
+      "wrongly_flagged": null
+    },
+    "recurring_same_amount": {
+      "invoices": 8,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 5
+    },
+    "split_delivery": {
+      "invoices": 12,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 6
+    },
+    "supplier_misspelled": {
+      "invoices": 8,
+      "has_anomaly": true,
+      "caught": 4,
+      "wrongly_flagged": null
+    },
+    "total_inconsistency": {
+      "invoices": 10,
+      "has_anomaly": true,
+      "caught": 2,
+      "wrongly_flagged": null
+    },
+    "unit_of_measure_conversion": {
+      "invoices": 6,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 6
+    },
+    "unit_of_measure_overbilled": {
+      "invoices": 4,
+      "has_anomaly": true,
+      "caught": 1,
+      "wrongly_flagged": null
+    },
+    "vendor_name_format_variant": {
+      "invoices": 12,
+      "has_anomaly": false,
+      "caught": null,
+      "wrongly_flagged": 7
+    }
+  },
+  "bootstrap_resamples": 1000,
+  "bootstrap_seed": 0
+}

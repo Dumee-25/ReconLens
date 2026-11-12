@@ -1,0 +1,81 @@
+{
+  "config": {
+    "description_match_threshold": 0.6,
+    "fuzzy_po_min_score": 0.99,
+    "near_duplicate_total_tolerance_pct": 1.0,
+    "near_duplicate_window_days": 60,
+    "payment_tolerance_minor": 0,
+    "po_verification_price_band_pct": 25.0,
+    "price_tolerance_minor": 0,
+    "severity_high_minor": 100000,
+    "severity_medium_minor": 10000,
+    "vendor_alias_similarity_threshold": 0.9,
+    "vendor_similarity_threshold": 0.8
+  },
+  "cost_note": "Local inference: no API fees. Hardware and electricity are not costed. Token counts are recorded so the cost on a paid API can be estimated.",
+  "cost_usd": 0.0,
+  "cost_usd_per_1000_invoices": 0.0,
+  "dataset": {
+    "checksum": "69e0162d7734512abebcdc8436f7a0e2fd1844f3db67ecd793c6541e99d70334",
+    "generator": {
+      "generator_version": "1.1.0",
+      "invoices": 1000,
+      "seed": 42
+    },
+    "held_out_split": true,
+    "import_issues": 0,
+    "invoices_scored": 401,
+    "path": "..\\datasets\\generated\\v1\\test",
+    "record_counts": {
+      "goods_receipts": 385,
+      "invoice_lines": 961,
+      "invoices": 401,
+      "payments": 377,
+      "po_amendments": 10,
+      "po_lines": 872,
+      "purchase_orders": 365,
+      "receipt_lines": 929,
+      "vendors": 46
+    },
+    "sample": null
+  },
+  "llm": {
+    "citation_validity_rate": 0.9691160809371672,
+    "citations_invalid": 29,
+    "citations_proposed": 939,
+    "citations_repaired": 29,
+    "failed_invoice_ids": [],
+    "findings_accepted": 323,
+    "findings_proposed": 326,
+    "findings_rejected": 3,
+    "input_tokens": 975824,
+    "invoices_failed": 0,
+    "invoices_reviewed": 401,
+    "invoices_skipped_for_budget": 0,
+    "model": "qwen3:8b",
+    "model_calls": 401,
+    "model_seconds": 5830.08,
+    "output_tokens": 63077,
+    "prompt_fingerprint": "78649e41baa1",
+    "prompt_version": "2",
+    "provider": "ollama",
+    "replies_from_cache": 0,
+    "settings": {
+      "base_url": "http://localhost:11434",
+      "context_tokens": 8192,
+      "max_calls": null,
+      "max_output_tokens": 1500,
+      "max_retries": 1,
+      "model": "qwen3:8b",
+      "provider": "ollama",
+      "seed": 2,
+      "temperature": 0.0,
+      "timeout_seconds": 300.0
+    }
+  },
+  "ms_per_invoice": 14543.6872,
+  "pipeline": "llm",
+  "scorer_version": "1.0.0",
+  "seconds": 5832.0186,
+  "started_at": "2026-11-11T22:20:34.065781+00:00"
+}

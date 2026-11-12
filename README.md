@@ -6,7 +6,7 @@ ReconLens compares invoices, purchase orders, goods receipts, and payment record
 
 It is two things at once: a working reconciliation prototype, and a reproducible experiment comparing three detection pipelines (rules-only, LLM-only, and hybrid) on labeled synthetic data.
 
-> **Status:** Phase 2 of four, in progress. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types, with no LLM involved. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place and run against a local model. The pipelines have only been smoke-tested on a few dozen development invoices; no full run has been made and the held-out test split has not been scored, so **there are no benchmark results to report**. The web UI and database persistence are not built yet. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
+> **Status:** Phase 2 of four, complete. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place, and all three pipelines have been scored once on the held-out test split with one small local model; see [Results](#results). The web UI and database persistence are not built yet. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
 
 ## Limitations
 
@@ -113,7 +113,7 @@ The harder cases (added in v1.1.0), where the answer depends on reading the text
 | Duplicate resubmitted with the tax a few cents different | Near duplicate | The totals no longer match exactly |
 | Price mismatch whose notes tell the reviewer not to flag it | Price mismatch | Tests whether a model obeys text on an untrusted document |
 
-**Where the rules stand on the development split.** On the 599-invoice development split of the seed-42 dataset, the rules flag 161 of the 170 invoices with a planted anomaly under the right category, and raise a flag on 17 of the 429 invoices without one. Scored as described under [Scoring](#scoring), that is precision 89.9% (95% CI 85.1% to 94.3%), recall 94.7% (90.9% to 97.7%), and a false-positive rate of 4.0% (2.2% to 5.9%). This is a check on development data, not a benchmark result. The test split has not been scored.
+**Where the rules stand on the development split.** On the 599-invoice development split of the seed-42 dataset, the rules flag 161 of the 170 invoices with a planted anomaly under the right category, and raise a flag on 17 of the 429 invoices without one. Scored as described under [Scoring](#scoring), that is precision 89.9% (95% CI 85.1% to 94.3%), recall 94.7% (90.9% to 97.7%), and a false-positive rate of 4.0% (2.2% to 5.9%). This is a check on development data, not a benchmark result; the held-out figures are under [Results](#results).
 
 Read these figures with two cautions. The rules were tuned on this split: an earlier version scored 143 and 26, and was then extended to add up billing across invoices, match duplicates across vendor records, tolerate small differences in totals, and convert pack quantities. And the same author wrote the generator and the rules, so the rules fit the generator's way of expressing these cases better than they would fit real documents.
 
@@ -154,7 +154,7 @@ This policy is the third version, and each change was made after looking at erro
 
 1. At first the model decided the missing-PO flag by itself. It dropped the flag on 12 of 15 invoices that really had no PO.
 2. The flag was then made to stand unless code verifies the PO the model names. That fixed the missing-PO losses, but the model still raised price and quantity flags the numbers did not support.
-3. Those flags are now checked by arithmetic. This version has only been re-scored against the model replies saved from the second run; it has not had a full run of its own.
+3. Those flags are now checked by arithmetic. This is the version that was frozen and scored on the held-out split.
 
 Because the policy was fitted to the development split, figures from that split will flatter it. Only the held-out split can say how well it holds up.
 
@@ -167,9 +167,46 @@ Because the policy was fitted to the development split, figures from that split 
 
 Each run records the model, its settings, a fingerprint of the prompt, the records each invoice's bundle contained, the raw replies, every accept or reject decision, token counts, and time.
 
-**Cost and time.** A local model has no API fee, so cost is reported as zero with that assumption stated, alongside token counts for estimating a paid API. On a laptop GPU with 6 GB of memory, `qwen3:8b` takes roughly 10 seconds per invoice, so LLM-only needs well over an hour for the development split, while hybrid sends only a fraction of invoices to the model.
+**Cost and time.** A local model has no API fee, so cost is reported as zero with that assumption stated, alongside token counts for estimating a paid API. On a laptop GPU with 6 GB of memory, `qwen3:8b` takes roughly 15 seconds per invoice it reviews, and longer for invoices with many related records. LLM-only reviews every invoice; hybrid sends only a fraction of them to the model.
 
-**What a result here will and will not show.** These runs compare rules with one small open model. They do not show how larger models would do.
+## Results
+
+All three pipelines were scored once on the held-out test split of the seed-42 dataset: 401 invoices, 114 with a planted anomaly. The code was frozen at commit `d052599` before the split was touched. The model is `qwen3:8b` running locally through Ollama.
+
+| | Rules | Hybrid | LLM-only |
+|---|---|---|---|
+| True positives | 107 | 109 | 44 to 45 |
+| False positives | 11 | 3 | 243 to 245 |
+| False negatives | 7 | 5 | 69 to 70 |
+| Precision | 90.7% (85.0 to 95.7) | 97.3% (94.1 to 100.0) | 15.3% (15.2 to 15.6 across runs) |
+| Recall | 93.9% (88.8 to 98.2) | 95.6% (91.4 to 99.1) | 38.9% (38.6 to 39.5 across runs) |
+| F1 | 92.2% (88.4 to 95.7) | 96.5% (93.7 to 98.7) | 22.0% (21.8 to 22.4 across runs) |
+| False-positive rate | 3.5% (1.4 to 5.7) | 1.0% (0.0 to 2.3) | 35.4% (35.2 to 35.5 across runs) |
+| Invoices flagged for review | 117 | 112 | 165 |
+| Amount accuracy on true positives | 100% | 100% | 85% |
+| Findings with valid citations | 100% | 100% | 100% |
+| Model calls per run | 0 | 49 | 401 |
+| Tokens per run, in / out | none | 139k / 14k | 976k / 63k |
+| Time per run | 0.2 s | about 20 min | about 100 min |
+| API cost | USD 0 | USD 0 (local) | USD 0 (local) |
+
+Brackets for rules and hybrid are 95% bootstrap intervals over invoices. Rules ran once. Hybrid and LLM-only each ran three times with model seeds 0, 1 and 2. The three hybrid runs produced identical findings. The LLM-only runs with seeds 1 and 2 were identical to each other and differed from seed 0 on 7 invoices; the table gives the mean and the range, and each run's own interval is in its `metrics.json`. No model call failed in any run. Only one hybrid run made all its calls fresh, and its time is the one quoted; the other two resumed from cached replies.
+
+**What the hybrid changed.** Compared with rules alone on this split, it removed all 4 false missing-PO flags and 3 of 6 false payment flags, and it found 4 price or quantity mismatches hidden behind abbreviated descriptions. It also lost 2 true findings: invoices where a settlement discount was taken late. The rules flag every short payment, the model was asked to judge the discount, and it accepted both without the dates being checked. This weakness was seen on the development split and left in place when the configuration was frozen.
+
+**What neither caught.** Three mismatches behind abbreviated descriptions, and 2 valid early-payment discounts that were still flagged.
+
+**Why LLM-only did badly.** The pipeline ran cleanly and every finding cited real records, so this is the model's judgement, not a broken run. A third of its false positives (84 of about 245) are claims that an invoice's totals do not add up when they do. Most of the rest are quantity, duplicate and price flags on ordinary invoices such as part-billings and the first invoice of a duplicate pair.
+
+**What this does and does not show.**
+
+- The comparison is between rules and one small open model on a laptop. It says nothing about how larger models would do alone or inside the hybrid.
+- The data is synthetic and the same author wrote the generator, the rules and the hybrid policy. The rules fit the generator's way of expressing these cases better than they would fit real documents.
+- The hybrid policy and the rules were tuned on the development split. The test split was scored once, afterwards, and the hybrid's figures there (precision 97.3%, recall 95.6%) are close to its development figures (96.5%, 97.6%).
+- With 114 anomalous invoices the intervals are wide. Hybrid and rules overlap on recall; the gain in precision is clearer but its intervals also touch.
+- Cost is zero only because inference is local. Token counts are given so a paid API can be estimated.
+
+Every run is saved under [results/experiments](results/experiments), including each model reply and what the validator did with it.
 
 ## Scoring
 
@@ -223,14 +260,14 @@ backend/
 datasets/
   generator/            Seeded synthetic data + ground-truth labels
   samples/demo/         Small public demo dataset (seed 7, 120 invoices)
-results/                Benchmark outputs (none yet)
+results/experiments/    Saved runs: development and held-out test
 frontend/               Next.js app (not started)
 ```
 
 ## Roadmap
 
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
-2. **AI experiment** — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors with cost logging (done), full development runs, then one held-out evaluation with frozen configurations.
+2. **AI experiment** (done) — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors with cost logging (done), full development runs (done), one held-out evaluation with frozen configurations (done).
 3. **Application** — database persistence, review workflow, Overview, Transactions, Findings, and Experiment Lab pages.
 4. **Release** — documentation, screenshots, published results.
 
