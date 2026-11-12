@@ -43,5 +43,8 @@ datasets/generated/
 # Saved reconciliation runs from local use
 results/runs/
 
+# Local application state: the SQLite database, runs launched from the app, model caches
+/data/
+
 # Cached model replies (reproducible by rerunning)
 results/experiments/_cache/

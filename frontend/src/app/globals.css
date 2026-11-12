@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-ink: #16202e;
+  --color-ink-soft: #46546a;
+  --color-ink-faint: #7b8798;
+  --color-line: #dfe4ea;
+  --color-line-soft: #edf0f4;
+  --color-canvas: #f5f7f9;
+  --color-panel: #ffffff;
+  --color-navy: #142338;
+  --color-navy-soft: #1e3350;
+  --color-teal: #0e7c7b;
+  --color-teal-dark: #0a5f5e;
+  --color-teal-tint: #e3f3f2;
+  --color-high: #b3261e;
+  --color-high-tint: #fbe9e7;
+  --color-medium: #9a5b00;
+  --color-medium-tint: #fdf1dc;
+  --color-low: #46546a;
+  --color-low-tint: #edf0f4;
+  --color-good: #1b6e3c;
+  --color-good-tint: #e4f3ea;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

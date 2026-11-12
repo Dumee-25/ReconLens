@@ -3,7 +3,8 @@ FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
-    PATH="/opt/venv/bin:$PATH"
+    PATH="/opt/venv/bin:$PATH" \
+    RECONLENS_DATA_DIR=/var/lib/reconlens
 
 WORKDIR /srv/backend
 
@@ -15,7 +16,11 @@ RUN uv sync --frozen --no-dev
 
 COPY app ./app
 
-RUN useradd --create-home reconlens
+# Local state (launched experiment runs, model reply cache) lives here; a
+# volume mounted on it inherits this ownership.
+RUN useradd --create-home reconlens \
+    && mkdir -p /var/lib/reconlens \
+    && chown reconlens:reconlens /var/lib/reconlens
 USER reconlens
 
 EXPOSE 8000

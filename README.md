@@ -6,7 +6,7 @@ ReconLens compares invoices, purchase orders, goods receipts, and payment record
 
 It is two things at once: a working reconciliation prototype, and a reproducible experiment comparing three detection pipelines (rules-only, LLM-only, and hybrid) on labeled synthetic data.
 
-> **Status:** Phase 2 of four, complete. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place, and all three pipelines have been scored once on the held-out test split with one small local model; see [Results](#results). The web UI and database persistence are not built yet. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
+> **Status:** Phase 3 of four, complete. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place, and all three pipelines have been scored once on the held-out test split with one small local model; see [Results](#results). The web application is built: load or upload data, analyse it, review findings against the source records, export, and compare the recorded benchmark runs; see [The application](#the-application). Screenshots, a demo video and the release write-up are still to do. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
 
 ## Limitations
 
@@ -18,7 +18,37 @@ It is two things at once: a working reconciliation prototype, and a reproducible
 
 ## Quick start
 
-Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+### The app, with Docker
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:3000>, go to **Data**, and choose **Load demo dataset and analyse**. This starts PostgreSQL, the API on port 8000 and the web app on port 3000. If a port is taken, set `BACKEND_PORT` or `FRONTEND_PORT` (for example `BACKEND_PORT=8010 FRONTEND_PORT=3010 docker compose up --build`).
+
+The rules pipeline needs nothing else. The hybrid and LLM-only pipelines call [Ollama](https://ollama.com) on your machine, so they only work if it is running there with the model pulled.
+
+### The app, without Docker
+
+Requires Python 3.11+, [uv](https://docs.astral.sh/uv/) and Node.js 20+. In one terminal:
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:app --port 8000
+```
+
+In another:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Then open <http://localhost:3000>. Run this way, the backend keeps its data in a SQLite file under `data/`, so no database server is needed. If the API is not on port 8000, put its address in `frontend/.env.local` as `NEXT_PUBLIC_API_URL=http://localhost:8010`.
+
+### The command line
 
 ```bash
 cd backend
@@ -29,16 +59,26 @@ uv run pytest
 
 The `reconcile` command imports the bundled 120-invoice demo dataset, links the records, runs the rules, and prints the flags. Add `--out ../results/runs` to save the run (manifest, findings, links, and import issues as JSON) or `--json` for a machine-readable summary.
 
-### With Docker
+## The application
 
-```bash
-docker compose up --build
-curl -X POST http://localhost:8000/api/demo/reconcile
-```
+| Page | What it does |
+|---|---|
+| **Data** | Load the demo dataset or upload CSV files, see rows that were rejected and why, and run a pipeline over an import. Model pipelines run in the background with a progress count |
+| **Overview** | Invoices processed and flagged, flagged exposure per currency, review progress, flags by type and by month, vendors with the most flags, run time and model cost |
+| **Transactions** | Every invoice, searchable and filterable, with the PO it was linked to and how. Opening one shows the invoice beside its PO, receipts and payments |
+| **Findings** | Flags in priority order. Opening one shows the explanation, the exact fields it cites marked in the source records, and the reviewer actions |
+| **Experiment Lab** | The recorded benchmark runs compared on the same data, a drilldown into each run's failure cases, and a form to launch a new run |
+| **Reports** | Findings and evidence as CSV or JSON, the review history as CSV, and what is needed to repeat the analysis |
+| **Settings** | Detection thresholds and the model's address, name and call budget |
 
-If port 8000 is taken, set `BACKEND_PORT` (for example `BACKEND_PORT=8010 docker compose up --build`). The API has two endpoints so far: `GET /health` and `POST /api/demo/reconcile`.
+A few decisions worth knowing:
 
-PostgreSQL is defined in the compose file but the backend does not use it yet, so it only starts with `docker compose --profile db up`.
+- **Review history is append-only.** Confirm, Dismiss, Needs investigation and Reopen each add a row with the reviewer's name, the previous status and the time. Nothing is edited or deleted.
+- **An analysis is never silently partial.** If a model pipeline cannot reach the model, the analysis is marked failed with the error. If only some calls fail, it completes and says how many invoices kept their rules result.
+- **Each analysis records the settings it used.** Changing a threshold affects later analyses only.
+- **The held-out split cannot be run from the Lab.** It lists the published runs from [results/experiments](results/experiments) read-only, and launches new runs only on development data. Runs launched from the app are saved under `data/`, not into the published results.
+- **Uncertain links are labelled.** A PO link inferred from line items is shown as uncertain wherever it appears.
+- **There are no user accounts.** The reviewer types their name. This is a prototype for a single trusted user, not a multi-user system.
 
 ## What the rules detect
 
@@ -248,7 +288,10 @@ Grounding checks that a citation is true, not that the reasoning built on it is 
 backend/
   app/
     schemas/            Typed records, findings, detection settings
-    services/           Money, normalization, CSV import, matching, reconcile
+    services/           Money, normalization, CSV import, matching, reconcile,
+                        storage, read models for the UI, the Experiment Lab
+    database/           Tables and sessions (SQLite by default, PostgreSQL via DATABASE_URL)
+    api/                HTTP endpoints for the application
     detectors/rules.py  Pipeline A: deterministic rules
     detectors/llm.py    Pipeline B: a model reviews record bundles
     detectors/hybrid.py Pipeline C: rules, with selective escalation to the model
@@ -261,19 +304,29 @@ datasets/
   generator/            Seeded synthetic data + ground-truth labels
   samples/demo/         Small public demo dataset (seed 7, 120 invoices)
 results/experiments/    Saved runs: development and held-out test
-frontend/               Next.js app (not started)
+frontend/               Next.js app: the seven pages above
+data/                   Local state, created on first run and not committed
 ```
 
 ## Roadmap
 
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
 2. **AI experiment** (done) — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors with cost logging (done), full development runs (done), one held-out evaluation with frozen configurations (done).
-3. **Application** — database persistence, review workflow, Overview, Transactions, Findings, and Experiment Lab pages.
+3. **Application** (done) — database persistence, CSV upload, review workflow with history, export, and the Overview, Transactions, Findings, Experiment Lab, Reports, Data and Settings pages.
 4. **Release** — documentation, screenshots, published results.
 
 ## Configuration
 
-Copy `.env.example` to `.env` and fill in values. Never commit real secrets or real financial records.
+Docker Compose reads `.env`; copy `.env.example` to start one. Run directly, the backend needs no configuration. Never commit real secrets or real financial records.
+
+| Variable | Used by | Meaning |
+|---|---|---|
+| `DATABASE_URL` | backend | A PostgreSQL URL. Unset, the backend uses SQLite under `data/` |
+| `RECONLENS_DATA_DIR` | backend | Where local state is kept. Default `data/` |
+| `LLM_MODEL`, `LLM_BASE_URL` | backend | The model and Ollama address used until changed on the Settings page |
+| `RECONLENS_CORS_ORIGINS` | backend | Comma-separated origins allowed to call the API. Unset, any port on localhost is allowed |
+| `NEXT_PUBLIC_API_URL` | frontend | Where the browser finds the API. Default `http://localhost:8000` |
+| `BACKEND_PORT`, `FRONTEND_PORT` | Docker Compose | Host ports |
 
 ## License
 

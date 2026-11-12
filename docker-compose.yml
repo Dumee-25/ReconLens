@@ -1,37 +1,55 @@
 services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-reconlens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: ${POSTGRES_DB:-reconlens}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   backend:
     build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-reconlens}:${POSTGRES_PASSWORD:-change-me}@db:5432/${POSTGRES_DB:-reconlens}
       RECONLENS_DEMO_DIR: /data/samples/demo
+      RECONLENS_RESULTS_DIR: /data/results
+      # Model pipelines call Ollama on the host. Rules need no model.
+      LLM_MODEL: ${LLM_MODEL:-qwen3:8b}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./datasets/samples:/data/samples:ro
+      - ./results/experiments:/data/results:ro
+      - appdata:/var/lib/reconlens
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 3s
       retries: 5
 
-  # PostgreSQL is not used by the backend yet (runs are saved as JSON files).
-  # It is defined here for the persistence work and only starts on request:
-  #   docker compose --profile db up
-  db:
-    image: postgres:17-alpine
-    profiles: ["db"]
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-reconlens}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
-      POSTGRES_DB: ${POSTGRES_DB:-reconlens}
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-8000}
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
-      - "5432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
+      - "${FRONTEND_PORT:-3000}:3000"
 
 volumes:
   pgdata:
+  appdata:

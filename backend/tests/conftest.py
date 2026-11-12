@@ -169,3 +169,16 @@ def generator_module():
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(autouse=True)
+def isolated_state(tmp_path, monkeypatch):
+    """Each test gets its own database and its own empty results folder."""
+    from app.database import session as db
+
+    monkeypatch.setenv("RECONLENS_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("RECONLENS_RESULTS_DIR", str(tmp_path / "published"))
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    db.reset_engine()
+    yield
+    db.reset_engine()
