@@ -6,7 +6,9 @@ ReconLens compares invoices, purchase orders, goods receipts, and payment record
 
 It is two things at once: a working reconciliation prototype, and a reproducible experiment comparing three detection pipelines (rules-only, LLM-only, and hybrid) on labeled synthetic data.
 
-> **Status:** Phase 3 of four, complete. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place, and all three pipelines have been scored once on the held-out test split with one small local model; see [Results](#results). The web application is built: load or upload data, analyse it, review findings against the source records, export, and compare the recorded benchmark runs; see [The application](#the-application). Screenshots, a demo video and the release write-up are still to do. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
+> **Status:** Phases 1 to 3 of four are complete; the release (phase 4) is in progress. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place, and all three pipelines have been scored once on the held-out test split with one small local model; see [Results](#results). The web application is built: load or upload data, analyse it, review findings against the source records, export, and compare the recorded benchmark runs; see [The application](#the-application). A demo video and the release write-up are still to do. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
+
+![A price mismatch, with the cited fields marked in the invoice and the purchase order](docs/screenshots/finding-detail.png)
 
 ## Limitations
 
@@ -70,6 +72,25 @@ The `reconcile` command imports the bundled 120-invoice demo dataset, links the 
 | **Experiment Lab** | The recorded benchmark runs compared on the same data, a drilldown into each run's failure cases, and a form to launch a new run |
 | **Reports** | Findings and evidence as CSV or JSON, the review history as CSV, and what is needed to repeat the analysis |
 | **Settings** | Detection thresholds and the model's address, name and call budget |
+
+The screenshots show the bundled synthetic demo dataset with a few sample reviews added.
+
+**Overview**
+
+![Overview page: invoices processed and flagged, flagged exposure, review progress and charts](docs/screenshots/overview.png)
+
+**Experiment Lab**, showing the recorded held-out runs
+
+![Experiment Lab: precision, recall and F1 for the rules, hybrid and LLM-only runs](docs/screenshots/experiment-lab.png)
+
+<details>
+<summary>Findings and Transactions</summary>
+
+![Findings page: flags in priority order with their review status](docs/screenshots/findings.png)
+
+![Transactions page: each invoice with its linked purchase order and flags](docs/screenshots/transactions.png)
+
+</details>
 
 A few decisions worth knowing:
 
@@ -230,7 +251,7 @@ All three pipelines were scored once on the held-out test split of the seed-42 d
 | Time per run | 0.2 s | about 20 min | about 100 min |
 | API cost | USD 0 | USD 0 (local) | USD 0 (local) |
 
-Brackets for rules and hybrid are 95% bootstrap intervals over invoices. Rules ran once. Hybrid and LLM-only each ran three times with model seeds 0, 1 and 2. The three hybrid runs produced identical findings. The LLM-only runs with seeds 1 and 2 were identical to each other and differed from seed 0 on 7 invoices; the table gives the mean and the range, and each run's own interval is in its `metrics.json`. No model call failed in any run. Only one hybrid run made all its calls fresh, and its time is the one quoted; the other two resumed from cached replies.
+Brackets for rules and hybrid are 95% bootstrap intervals over invoices. Rules ran once. Hybrid and LLM-only each ran three times with model seeds 0, 1 and 2. The three hybrid runs produced identical findings. The LLM-only runs with seeds 1 and 2 were identical to each other and differed from seed 0 on 7 invoices; the table gives the mean and the range, and each run's own interval is in its `metrics.json`. No model call failed in any run. Only one hybrid run made nearly all its calls fresh (48 of 49), and its time is the one quoted; the other two resumed from cached replies.
 
 **What the hybrid changed.** Compared with rules alone on this split, it removed all 4 false missing-PO flags and 3 of 6 false payment flags, and it found 4 price or quantity mismatches hidden behind abbreviated descriptions. It also lost 2 true findings: invoices where a settlement discount was taken late. The rules flag every short payment, the model was asked to judge the discount, and it accepted both without the dates being checked. This weakness was seen on the development split and left in place when the configuration was frozen.
 
@@ -305,6 +326,7 @@ datasets/
   samples/demo/         Small public demo dataset (seed 7, 120 invoices)
 results/experiments/    Saved runs: development and held-out test
 frontend/               Next.js app: the seven pages above
+docs/screenshots/       Images used in this README
 data/                   Local state, created on first run and not committed
 ```
 
@@ -313,7 +335,7 @@ data/                   Local state, created on first run and not committed
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
 2. **AI experiment** (done) — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors with cost logging (done), full development runs (done), one held-out evaluation with frozen configurations (done).
 3. **Application** (done) — database persistence, CSV upload, review workflow with history, export, and the Overview, Transactions, Findings, Experiment Lab, Reports, Data and Settings pages.
-4. **Release** — documentation, screenshots, published results.
+4. **Release** (in progress) — documentation (done), screenshots (done), demo video, publication and write-up.
 
 ## Configuration
 

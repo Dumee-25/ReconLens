@@ -322,36 +322,37 @@ Store financial values as **integer minor units or fixed-point decimal**, never 
 
 ### Phase 1 — Working financial core
 
-- [ ] Design schemas and example CSV templates.
-- [ ] Build reproducible synthetic dataset generator.
-- [ ] Implement import, normalization, matching, and deterministic rules.
-- [ ] Add unit tests and known-answer cases.
+- [x] Design schemas and example CSV templates.
+- [x] Build reproducible synthetic dataset generator.
+- [x] Implement import, normalization, matching, and deterministic rules.
+- [x] Add unit tests and known-answer cases.
 
 **Done when:** A dataset can be imported, reconciled, and flagged with evidence *without any LLM*.
 
 ### Phase 2 — AI experiment
 
-- [ ] Implement structured-output LLM detector.
-- [ ] Implement hybrid detector with a selective LLM escalation policy.
-- [ ] Add independent evaluator, experiment runner, and cost logging.
-- [ ] Evaluate three pipelines on a held-out test set.
+- [x] Implement structured-output LLM detector.
+- [x] Implement hybrid detector with a selective LLM escalation policy.
+- [x] Add independent evaluator, experiment runner, and cost logging.
+- [x] Evaluate three pipelines on a held-out test set.
 
 **Done when:** A single command generates a metrics JSON/CSV from actual recorded runs.
 
 ### Phase 3 — Polished application
 
-- [ ] Build Overview, Transactions, Findings, and Detail pages.
-- [ ] Add reviewer decisions and export.
-- [ ] Build Experiment Lab with charts and failure case drilldowns.
-- [ ] Provide quick-start demo dataset and loading states.
+- [x] Build Overview, Transactions, Findings, and Detail pages.
+- [x] Add reviewer decisions and export.
+- [x] Build Experiment Lab with charts and failure case drilldowns.
+- [x] Provide quick-start demo dataset and loading states.
 
 **Done when:** A visitor can run the complete demonstration without editing code.
 
 ### Phase 4 — Publishable release
 
-- [ ] Add Docker setup and `.env.example` (never include real secrets).
-- [ ] Document data generation, assumptions, metrics, and limitations.
-- [ ] Capture screenshots and a 30–60-second demonstration video.
+- [x] Add Docker setup and `.env.example` (never include real secrets).
+- [x] Document data generation, assumptions, metrics, and limitations.
+- [x] Capture screenshots.
+- [ ] Record a 30–60-second demonstration video.
 - [ ] Publish code, safe sample data, and experiment results.
 - [ ] Write a LinkedIn post that reports **observed** findings only.
 
