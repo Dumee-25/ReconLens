@@ -6,7 +6,7 @@ ReconLens compares invoices, purchase orders, goods receipts, and payment record
 
 It is two things at once: a working reconciliation prototype, and a reproducible experiment comparing three detection pipelines (rules-only, LLM-only, and hybrid) on labeled synthetic data.
 
-> **Status:** Phases 1 to 3 of four are complete; the release (phase 4) is in progress. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place, and all three pipelines have been scored once on the held-out test split with one small local model; see [Results](#results). The web application is built: load or upload data, analyse it, review findings against the source records, export, and compare the recorded benchmark runs; see [The application](#the-application). A demo video and the release write-up are still to do. See the [project specification](ReconLens_Project_Specification.md) for the full scope.
+> **Status:** All four phases are complete. The deterministic core works: CSV import, record matching, and a rules detector covering eight discrepancy types. The labelled data generator, the scorer, and the LLM-only and hybrid pipelines are in place, and all three pipelines have been scored once on the held-out test split with one small local model; see [Results](#results). The web application is built: load or upload data, analyse it, review findings against the source records, export, and compare the recorded benchmark runs; see [The application](#the-application). See the [project specification](ReconLens_Project_Specification.md) for the full scope.
 
 ![A price mismatch, with the cited fields marked in the invoice and the purchase order](docs/screenshots/finding-detail.png)
 
@@ -335,7 +335,7 @@ data/                   Local state, created on first run and not committed
 1. **Financial core** (done) — schemas, seeded generator, CSV import, matching, deterministic rules, tests.
 2. **AI experiment** (done) — harder generator scenarios (done), a stronger rules baseline (done), independent scorer (done), LLM-only and hybrid detectors with cost logging (done), full development runs (done), one held-out evaluation with frozen configurations (done).
 3. **Application** (done) — database persistence, CSV upload, review workflow with history, export, and the Overview, Transactions, Findings, Experiment Lab, Reports, Data and Settings pages.
-4. **Release** (in progress) — documentation (done), screenshots (done), demo video, publication and write-up.
+4. **Release** (done) — documentation, screenshots, Docker setup, continuous integration, and the published code, sample data and results.
 
 ## Configuration
 

@@ -352,9 +352,9 @@ Store financial values as **integer minor units or fixed-point decimal**, never 
 - [x] Add Docker setup and `.env.example` (never include real secrets).
 - [x] Document data generation, assumptions, metrics, and limitations.
 - [x] Capture screenshots.
-- [ ] Record a 30–60-second demonstration video.
-- [ ] Publish code, safe sample data, and experiment results.
-- [ ] Write a LinkedIn post that reports **observed** findings only.
+- Dropped: a 30–60-second demonstration video.
+- [x] Publish code, safe sample data, and experiment results.
+- Dropped: a LinkedIn post reporting **observed** findings only.
 
 **Done when:** Someone can clone the repository and reproduce the reported benchmark or understand exactly why a paid model is needed.
 
